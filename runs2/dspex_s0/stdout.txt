@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+device=cuda ids=601 train_images=10576 steps/epoch=165 sd=True
+epoch   1/120 loss 22.694 id 6.185 tri 1.199 sd 0.138 | 0.5 min
+epoch   2/120 loss 16.051 id 4.773 tri 0.156 sd 0.044 | 0.7 min
+epoch   3/120 loss 10.991 id 3.015 tri 0.105 sd 0.044 | 1.0 min
+epoch   4/120 loss 7.775 id 1.958 tri 0.084 sd 0.047 | 1.2 min
+epoch   5/120 loss 6.382 id 1.588 tri 0.070 sd 0.052 | 1.4 min
+epoch   6/120 loss 5.744 id 1.444 tri 0.066 sd 0.063 | 1.6 min
+epoch   7/120 loss 5.209 id 1.342 tri 0.041 sd 0.064 | 1.9 min
+epoch   8/120 loss 4.966 id 1.294 tri 0.038 sd 0.061 | 2.2 min
+epoch   9/120 loss 4.751 id 1.253 tri 0.032 sd 0.061 | 2.5 min
+epoch  10/120 loss 4.542 id 1.219 tri 0.025 sd 0.057 | 2.8 min
+epoch  11/120 loss 4.437 id 1.198 tri 0.022 sd 0.055 | 3.1 min
+epoch  12/120 loss 4.365 id 1.189 tri 0.018 sd 0.050 | 3.5 min
+epoch  13/120 loss 4.248 id 1.165 tri 0.013 sd 0.053 | 3.8 min
+epoch  14/120 loss 4.226 id 1.161 tri 0.017 sd 0.050 | 4.1 min
+epoch  15/120 loss 4.149 id 1.147 tri 0.012 sd 0.055 | 4.3 min
+epoch  16/120 loss 4.102 id 1.140 tri 0.011 sd 0.051 | 4.5 min
+paused after epoch 16 (STOP file). Resume with the same command plus --resume. Checkpoint: runs2/dspex_s0\ckpt.pth

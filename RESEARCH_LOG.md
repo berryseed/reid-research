@@ -854,3 +854,35 @@ decisions in the guard matter. (1) `log.json` alone blocks a run, because in a f
 of a finished run. (2) `--resume` into a folder without results still starts fresh, because the queues pass it
 for every run. The check precedes seeding and draws no random numbers, so it cannot change a training result.
 A run killed before its first checkpoint needs a new `--out`; that small inconvenience is the price.
+
+# Part 12. Iteration 2: Confident Adaptive Language Modeling (CALM) applied to cheap queries (2026-11-29)
+
+## 12.1 Why CALM, and what it would mean here
+CALM saves compute per item by stopping early when a confidence is high, and calibrates the stopping threshold so
+that outputs stay consistent with the full model with high probability, using unlabeled data. For us an "item" is
+a query; "stopping early" is a cheaper budget; "consistent" is a ranking that matches the full-cost query's. The
+promise: spend full compute only on hard queries, with a guarantee. Iteration 1's cascade (E17) had failed, and
+CALM suggested two reasons to retry: a better oracle (consistency, not drift) and reuse (depth exits).
+
+## 12.2 First fix the protocol
+Every decision this time was made on held-out training identities. The cost: validation has a small gallery, so
+some numbers shift on test (break-even AUROC 0.70 vs 0.84). The direction of every finding held.
+
+## 12.3 What we learned, in order
+1. Top-1 consistency (CALM's direct analogue) is too weak: a query keeps its top-1 identity while other true
+   matches slip, and mAP counts all of them.
+2. With AP loss as the target, the headroom is real and **concentrated** after compatibility training: the worst
+   10 % of queries hold most of the loss. So adaptivity could pay, if those queries could be found.
+3. They cannot be found with what the cheap pass offers. We tried the similarity profile, the margin, embedding
+   norms, flip agreement and a learned probe on the embedding itself (CALM's hidden-state classifier). None
+   reached the AUROC that the break-even analysis says is needed.
+4. Depth exits reuse computation, but in a ViT the early blocks know too little about identity; lower resolution
+   is a far better knob on this dataset.
+5. CALM's calibration is statistically sound here, but only cheap for a compatibility-trained model: its value is
+   choosing a budget with a label-free guarantee, not adaptivity.
+6. The margin certificate shows why rankings survive drift: most drift does not move similarities to gallery
+   images, and `sp_mixed` mainly removes the part that does.
+
+## 12.4 Negative results kept
+Relational alignment (worse everywhere on VAL); intermediate escalation (pre-specified, −0.13 on test); depth
+exits (−14 mAP at equal cost); exit training (−1.2 mAP at full depth).

@@ -6,6 +6,13 @@ All numbers are Market-1501, ViT-S/16 (ImageNet-21k->1k augreg weights), 256x128
 
 _Last updated: 2026-11-22 (supervisor-review audit)._
 
+## ITERATION 2 (2026-11-29): CALM study and diagnostics. Report: `REPORT_ITERATION2.md`. Not committed.
+- New protocol: 601 FIT / 150 VAL identities (`runs2/split_seed0.json`); all decisions on VAL; test once.
+- Main results: per-query adaptive compute does not beat fixed budgets (signal AUROC 0.64 vs break-even 0.84);
+  depth exits dominated by resolution; CALM calibration valid and cheap only for `sp_mixed` (0.80 vs 2.99 GFLOPs at
+  delta 0.05); relational alignment rejected; multi-resolution augmentation and ViT-Tiny are strong baselines.
+- Outputs in `runs2/` only (iteration-1 `runs/` untouched). `runs2/dspex_s0` is paused (ckpt.pth kept, not needed).
+
 ## CURRENT (2026-11-22): package ready for supervisor review. Nothing is running. Not committed.
 **This block supersedes every conflicting statement below.**
 - **Give:** `SUPERVISOR_BRIEF.md`, `REPORT_ITERATION1.md` (revised), `SUPERVISOR_REVIEW_AUDIT.md`.

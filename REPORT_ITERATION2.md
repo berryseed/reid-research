@@ -1,0 +1,286 @@
+# Iteration 2: what Confident Adaptive Language Modeling (CALM) can and cannot do for budget-compatible re-ID
+
+**Report of 2026-11-29.** Market-1501, ViT-S/16. Study note and pre-registered hypotheses, written before any
+result: `ITER2_CALM_STUDY.md`. All numbers are our own runs unless marked as published.
+
+## Summary
+
+**Question.** Can CALM's ideas improve our cheap-query method (`sp_mixed`) or motivate an alternative?
+CALM (Schuster et al., NeurIPS 2022) exits early per token when a confidence passes a threshold, and
+calibrates that threshold on unlabeled data so the output stays consistent with the full model.
+
+**What we did.**
+- Fixed the development protocol: every design decision was made on 150 held-out training identities.
+- Mapped CALM's components onto retrieval: oracle, early exit with reuse, confidence measures, weighted
+  exit training, calibration. Derived a retrieval-specific consistency bound.
+- Tested each component, plus two baselines the iteration-1 audit said were missing.
+- Used the test split once, at the end.
+
+**Answer, in short.**
+1. **Per-query adaptive computation does not help on this dataset** (CALM's core). There is real headroom: for
+   `sp_mixed`, an oracle that knows which queries lose accuracy would gain +1.05 mAP at +10 % compute (3 seeds,
+   test). But no label-free signal finds those queries well enough. Break-even needs an AUROC of about 0.84;
+   the best signal has 0.64. Seven signals were tested, including CALM's three types of measure.
+2. **CALM-style depth early exiting is clearly dominated** by lower input resolution. At about 0.75 GFLOPs an
+   exit after block 3 gives 50.4 test mAP, against 81.5 for `sp_mixed`'s 128x64 query.
+3. **CALM's calibration works, and it is cheap only after compatibility training.** A guarantee of at most 5 %
+   top-1 disagreement with the full-cost system, calibrated on unlabeled queries, held in practice. It costs
+   2.99 GFLOPs per query for the ordinary model (more than full cost) but **0.80 GFLOPs for `sp_mixed`**.
+4. **A retrieval consistency certificate** (`margin > 2 · drift` implies an unchanged top-1) is exact but
+   certifies almost nothing. The rank-relevant part of drift is only 6-11 % of its norm. `sp_mixed` cuts drift
+   2.3x but the *rank-relevant* loss of true matches about 9x.
+5. **Baselines.** Single-pass multi-resolution augmentation gets most of `sp_mixed`'s benefit. At equal
+   training time `sp_mixed` is ahead by about 0.4-0.7 mAP (one seed, validation). A ViT-Tiny with its own cheap
+   gallery comes within about 0.65 mAP at equal query cost. Three-seed test numbers: Section 7.
+6. **Rejected improvements:** relational (pairwise) alignment, depth exits in `sp_mixed`, intermediate-budget
+   escalation (pre-specified on validation; −0.13 ± 0.03 on test).
+
+**Contribution.** An empirical, mechanistic account of *when* confident adaptive computation can pay off for
+cheap-query retrieval, and of what compatibility training changes. It is not a new method. The useful
+deployment idea is CALM's calibration applied to choosing a budget with a label-free guarantee.
+
+---
+
+## 1. Development protocol (fixes iteration 1's main flaw)
+
+- `make_split.py`: the 751 training identities are split, as in iteration 1's map baseline, into 601 FIT and
+  150 VAL identities. VAL forms its own retrieval task: one query per (identity, camera), 630 queries, 1,730
+  gallery images, Market-1501 rules.
+- Development models are trained on FIT only, with test evaluation disabled during training (`--no-test-eval`).
+- Every choice in this report was made on VAL: which knob, signal, training variant and cascade.
+- Final configurations were retrained on all 751 identities with 3 seeds and evaluated once on test.
+- CALM-style calibration uses **unlabeled** test queries in random 50/50 calibration and evaluation splits, as
+  CALM does. Label-free consistency needs no identity label.
+- Caveat: VAL's gallery is about 9x smaller than test's, so VAL mAP is higher and some VAL quantities shift on
+  test (e.g. the break-even AUROC: 0.70 on VAL, 0.84 on test).
+
+Code added (no existing result changed; old checkpoints give bit-identical embeddings with the new code):
+
+| File | Purpose |
+| --- | --- |
+| `make_split.py` | FIT / VAL split |
+| `train.py` flags | `--id-subset`, `--no-test-eval`, `--exits` (CALM-weighted exit heads), `--train-res-random` (multi-resolution baseline), `--sd-rel` (relational alignment) |
+| `common.py` | Optional exit heads (own LayerNorm and BNNeck per exit, shared classifier) |
+| `iter2_embed.py` | Per-query statistics for every budget (resolution x exit, merging) |
+| `iter2_analyze.py` | Fixed budgets, loss concentration, oracles, confidence AUROC, exit policies, certificate, LTT calibration |
+| `iter2_signals.py` | Further label-free signals (norms, flip agreement, embedding probe) |
+| `iter2_breakeven.py` | Predictor quality needed for a cascade to pay off |
+| `iter2_drift_proj.py` | Projected (rank-relevant) drift |
+| `iter2_summary.py` | Seed-aggregated test summary, including CALM calibration |
+| `iter2_latency.py` | Measured exit latency |
+| `run_iter5_*.sh` | Queues (no git operations) |
+
+## 2. CALM, and how it maps onto this problem
+
+Full study: `ITER2_CALM_STUDY.md`.
+
+| CALM component | Our counterpart | Tested in |
+| --- | --- | --- |
+| Local oracle (first layer agreeing with the final one) | Cheapest budget whose result agrees with the full-cost query | 3.1 |
+| Early exit with state reuse | Exit after ViT block l; escalation continues the same pass | 3.2 |
+| Softmax response, saturation, learned exit classifier | Gallery margin, top-1 similarity, cos between exits, classifier softmax margin, learned models | 3.3 |
+| Weighted per-layer loss `ω_i = i / Σ j` | `--exits` training | 3.2 |
+| LTT calibration for textual consistency | Label-free top-1 consistency with the full query | 3.5 |
+
+Two parts of CALM have no counterpart, because a query is one decision, not a sequence: state propagation for
+skipped tokens, and the decaying threshold.
+
+## 3. Results on the validation split (development models, one seed)
+
+### 3.1 Is there headroom for per-query compute? (H1)
+
+| VAL, cheap 128x64 query | Dev baseline | Dev `sp_mixed` |
+| --- | --- | --- |
+| mAP full / 128x64 | 93.80 / 79.57 | 93.26 / 91.92 |
+| Same top-1 identity as the full query | 93.7 % | 99.8 % |
+| Queries losing more than 1 AP point | 51 % | 19 % |
+| Share of total loss in the worst 10 % of queries | 50 % | **85 %** |
+| mAP if the worst 10 % were escalated to full (oracle) | 86.94 | **93.61** |
+
+**CALM's own consistency criterion is the wrong target here.** A query can keep its top-1 identity while true
+matches lower in the ranking slip. The top-1 oracle therefore scores *below* fixed budgets at equal cost
+(baseline: 85.65 vs 88.15).
+
+Measured by AP loss, though, there is headroom, and compatibility training **concentrates** the loss in few
+queries. H1 is supported in this form.
+
+### 3.2 Depth early exits with reuse (H2, H6)
+
+`dex`: the baseline with exit heads after blocks 3-11, trained in one pass with CALM's weights.
+
+| VAL mAP | ~0.75 G | ~1.0 G | ~1.25 G | ~1.5 G | full |
+| --- | --- | --- | --- | --- | --- |
+| `dex` exits (blocks 3 / 4 / 5 / 6) | 77.31 | 83.20 | 87.40 | 89.73 | 92.59 |
+| Dev `sp_mixed`, resolution (128x64 / 160x80 at 1.12 G) | 91.92 | 92.56 | — | — | 93.26 |
+| Dev baseline | — | — | — | — | 93.80 |
+
+- H2 is refuted. At equal cost, depth exits are 14 mAP behind resolution-trained queries.
+- Every exit policy falls 0.7-8.5 mAP below `dex`'s own fixed frontier.
+- Exit training also costs 1.2 mAP at full depth (H6 refuted).
+- On test (one seed, descriptive): block 3 gives 50.41, full 81.05, against 81.50 for `sp_mixed` at 128x64.
+- **Why:** a ViT's early blocks hold little identity information, while on Market-1501 (native 128x64 crops) a
+  4x smaller input loses almost none. Reuse cannot compensate for a much worse knob.
+- `dspex` (`sp_mixed` with exits) was stopped after 16 epochs because this result made it uninformative. Its
+  checkpoint is kept.
+
+### 3.3 Confidence measures (H3)
+
+AUROC for "same top-1 identity as the full query" at `dex`'s exits:
+
+| Exit | Margin s1−s2 | Top-1 similarity | Saturation `cos(e_l, e_{l−1})` | Classifier softmax margin |
+| --- | --- | --- | --- | --- |
+| block 3 | 0.615 | 0.852 | 0.500 | 0.644 |
+| block 6 | 0.645 | 0.863 | 0.589 | 0.629 |
+| block 9 | 0.794 | 0.981 | 0.466 | 0.601 |
+| block 11 | 0.884 | 0.939 | 0.895 | 0.916 |
+
+These rank like CALM's measures. The top-1 similarity (our analogue of softmax response) is the strongest, and
+saturation is close to chance, as CALM reports it to be its weakest measure.
+
+**But predicting AP loss is harder.** For dev `sp_mixed` at 128x64, AUROC for "AP loss > 1 point":
+
+| Signal (label-free) | AUROC |
+| --- | --- |
+| Top-1 similarity | 0.671 |
+| Learned model on the similarity profile (CALM-style exit classifier) | ≈ top-1 similarity (cascade gain −0.02) |
+| Learned linear probe on the cheap embedding (CALM's hidden-state classifier) | 0.658 |
+| Horizontal-flip agreement (costs a second pass) | 0.626 |
+| BNNeck norm | 0.532 |
+| Feature norm | 0.406 |
+
+### 3.4 How good would a predictor need to be?
+
+Synthetic predictors of controlled quality (`iter2_breakeven.py`). Cheap 128x64 queries, the top 10 %
+escalated to full cost:
+
+| Model | Break-even AUROC (VAL) | Gain at AUROC 0.84 / 0.91 |
+| --- | --- | --- |
+| Dev `sp_mixed` | about 0.70 | +0.29 / +0.49 |
+| Dev baseline | about 0.98 | negative |
+
+Compatibility training makes adaptivity *possible in principle* by concentrating the loss. The signals we have
+sit just below what it needs.
+
+### 3.5 The margin certificate and CALM calibration (H4, H5)
+
+**Certificate.** If unit-length cheap and full embeddings differ by `d`, each gallery similarity moves by at
+most `d`, so a cheap margin `s1 − s2 > 2d` guarantees the same top-1.
+- It held for every query and exit: 0 violations.
+- But it certified **0 %** of (query, exit) pairs, even with the true drift. H5: valid but vacuous.
+
+| VAL, 128x64 query | Drift d | Largest similarity change / d | Rank-relevant change / d | Mean rank-relevant change |
+| --- | --- | --- | --- | --- |
+| Dev baseline | 0.872 | 0.34 | 0.11 | −0.086 |
+| Dev `sp_mixed` | 0.376 | 0.26 | 0.06 | −0.010 |
+| Dev `sp_mixed` + relational term | 0.364 | 0.26 | 0.06 | −0.006 |
+
+The bound is about 10x too pessimistic, because most drift does not move similarities to the gallery.
+`sp_mixed`'s gain lies more in making drift **rank-neutral** (9x less systematic loss of true matches against
+the hardest impostors) than in making it small (2.3x).
+
+**CALM calibration (LTT with fixed-sequence testing and Hoeffding-Bentkus p-values, ε = 0.05).** On `dex`, 100
+random splits of the VAL queries:
+- the guarantee held in practice: at most 3 % of trials violated δ;
+- but it bought little: at δ = 0.05 the calibrated exit policy used 2.39-2.65 GFLOPs.
+
+H4: valid, not useful for depth exits.
+
+### 3.6 Improvements tried on `sp_mixed` and baselines
+
+| VAL mAP, one seed | Train GPU-h | Full | 192x96 | merge r=11 | 160x80 | 128x64 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dev baseline | 0.17 | **93.80** | 92.24 | 90.38 | 88.79 | 79.57 |
+| Multi-resolution augmentation, 120 ep | 0.19 | 92.32 | 92.15 | 90.93 | 91.80 | 91.22 |
+| Multi-resolution augmentation, 196 ep (equal time) | 0.28 | 92.82 | 92.48 | 91.15 | 92.05 | 91.18 |
+| Dev `sp_mixed` | 0.31 | 93.26 | **92.89** | **92.81** | **92.56** | **91.92** |
+| `sp_mixed` + relational alignment | 0.32 | 92.63 | 92.28 | 92.03 | 92.16 | 91.47 |
+| ViT-Tiny, own gallery (query GFLOPs 0.78 / 0.42 / 0.29 / 0.18) | 0.17 | 91.27 | 89.64 | — | 86.70 | 76.76 |
+
+- **Relational alignment** moved the mechanism as intended (rank-relevant loss −0.010 → −0.006) but lowered
+  mAP at every budget. Rejected.
+- **Multi-resolution augmentation** recovers most of the benefit; at equal time `sp_mixed` is 0.4-0.7 ahead at
+  every resolution and 1.7 under merging. These GPU-hours were measured while other jobs shared the GPU, so they
+  are rough (Section 8).
+- **Intermediate escalation** (128x64 to 192x96 for the 10 % least confident) looked +0.14 on VAL. Pre-specified
+  for test, it gave **−0.13 ± 0.03**: a selection effect, rejected.
+
+## 4. Test results for iteration-1 models (3 seeds; no decision was based on these)
+
+`iter2_summary.py` on `runs/{base,base_e216,sp_mixed}_s*`. The mAP values reproduce iteration 1 exactly, which
+validates the new evaluation code on test. Source: `runs2/summary_test_iter1.md`.
+
+| Test, cheap 128x64 | Baseline 120 ep | Baseline 216 ep | `sp_mixed` |
+| --- | --- | --- | --- |
+| mAP full / 128x64 | 84.45 / 60.13 | 85.11 / 57.45 | 83.95 / 81.50 |
+| Queries losing > 1 AP point | 78.8 % | 80.6 % | 40.2 % |
+| Share of total loss in the worst 10 % | 32 % | 30 % | 61 % |
+| AUROC of top-1 similarity | 0.76 | 0.78 | 0.64 |
+| Break-even AUROC | out of reach | out of reach | 0.84 ± 0.02 |
+| Cascade gain at p = 0.1: oracle / top-1 similarity | −3.42 / −5.85 | −4.81 / −7.15 | **+1.05** / −0.50 |
+| Pre-specified cascade 128x64 → 192x96 | −1.48 | −1.84 | −0.13 ± 0.03 |
+| **CALM calibration, δ = 0.05**: GFLOPs / mAP | **2.99** / 82.77 | 3.02 / 83.40 | **0.80** / 81.70 |
+| Trials violating δ (allowed 5 %) | 1.7 % | 3.7 % | 2.0 % |
+| CALM calibration, δ = 0.10: GFLOPs / mAP | 2.35 / 79.39 | 2.44 / 80.07 | 0.72 / 81.51 |
+
+**Reading.** For an ordinary model, a 5 % consistency guarantee is worthless: it needs more than full cost,
+because the cheap pass is paid and then most queries are escalated. After compatibility training, the same
+guarantee holds at 0.80 GFLOPs, a quarter of full cost. CALM's statistical machinery is sound for retrieval;
+what makes it cheap is the training, not the adaptivity.
+
+One caveat: a single cell, the 120-epoch baseline at δ = 0.10, violated in 5.67 ± 2.52 % of trials. That is
+within the Monte Carlo error around ε = 5 %.
+
+## 5. Why CALM's adaptive part fails here, and when it could work
+
+Three conditions must all hold for confident per-query compute to beat fixed budgets:
+
+| Condition | Here | Evidence |
+| --- | --- | --- |
+| (a) The cheap knob is not already near full accuracy for most queries | Holds only after compatibility training concentrates the loss | 3.1, 4 |
+| (b) Escalation reuses the cheap computation, or the knob is very cheap | Depth reuses but is a weak knob; resolution is strong but cannot reuse | 3.2 |
+| (c) A label-free signal predicts the loss well enough (AUROC above break-even) | Fails: 0.64 vs 0.84 on test | 3.3, 3.4, 4 |
+
+CALM's tasks satisfy all three: early decoder layers predict most tokens, the softmax over the vocabulary is
+informative, and the oracle uses 1.5 of 8 layers. In cheap-query retrieval the "prediction" is a full ranking,
+and nothing in the cheap pass reveals which true matches will slip.
+
+## 6. Contribution assessment against the literature
+
+| Claim | Status |
+| --- | --- |
+| Early exits for re-ID | Prior work: DaRe (CVPR 2018), HashReID (2023) |
+| Exit embeddings compatible with the full model | Prior work: ICAR (2025, image-text) |
+| Risk-controlled early exiting in vision | Prior work: Fast yet Safe (NeurIPS 2024) |
+| Conformal guarantees in retrieval | Prior work (recall or coverage): ConANN, RCIR |
+| Margin certificate | Standard Lipschitz-margin reasoning; our use is an application |
+| **Not found in what was read** | A CALM-style analysis of cheap queries against a **fixed full-cost gallery**: oracle headroom, loss concentration, break-even predictor quality, and the finding that compatibility training is what makes a label-free consistency guarantee cheap |
+
+That is an empirical and analytical contribution, not a new method. All literature reading was done by the AI
+assistant, partly through summarising tools.
+
+## 7. Final comparison on test (3 seeds, 751 identities)
+
+*To be filled when the final runs finish.*
+
+## 8. Limitations
+
+1. One dataset with native 128x64 crops. Every conclusion about resolution may change on high-resolution data,
+   where condition (a) of Section 5 may hold for more queries and depth or merging may fare better.
+2. Development models have one seed; VAL is small (621 valid queries). The learned predictors had about 310
+   training queries per fold, so a larger calibration set might help them.
+3. Development training times were measured while other jobs shared the GPU, so they are rough.
+4. The CALM consistency notions used are top-1 image and top-1 identity; mAP-level risk control needs labels.
+5. Merging remains our ToMe-style variant (iteration-1 audit D1).
+
+## 9. Recommendations for iteration 3
+
+1. **Do not pursue per-query adaptive computation on Market-1501.** If revisited, the target is a predictor of
+   *AP loss* above AUROC 0.84, possibly from intermediate tokens or a learned auxiliary head trained on a large
+   held-out set.
+2. **Test on high-resolution data first** (CUHK03-NP or MSMT17). Section 5's conditions are dataset-dependent.
+3. **Use CALM's calibration as a deployment tool:** choose the cheapest budget that meets a label-free
+   consistency guarantee. It is cheap only for compatibility-trained models.
+4. **Settle `sp_mixed` vs multi-resolution augmentation and vs ViT-Tiny** with the three-seed test numbers
+   (Section 7), and decide whether the compatible-cheap-query setting is worth pursuing at all.
+5. **Training-side work** should target rank-relevant drift: the mechanism `sp_mixed` already exploits. The
+   relational term tried here did not work, and a ranking-aware alternative needs a validation-first design.

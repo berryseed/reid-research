@@ -1,0 +1,12 @@
+=== train final_tiny_s0 Sun Nov 29 21:34:15 BST 2026
+done. train time 0.20 h, checkpoint: runs2/final_tiny_s0\last.pth
+=== train final_tiny_s1 Sun Nov 29 21:46:37 BST 2026
+done. train time 0.21 h, checkpoint: runs2/final_tiny_s1\last.pth
+=== train final_tiny_s2 Sun Nov 29 21:59:17 BST 2026
+done. train time 0.20 h, checkpoint: runs2/final_tiny_s2\last.pth
+=== all done Sun Nov 29 22:11:43 BST 2026
+=== train final_mres196_s0 Sun Nov 29 22:13:52 BST 2026
+done. train time 0.32 h, checkpoint: runs2/final_mres196_s0\last.pth
+=== train final_mres196_s1 Sun Nov 29 22:34:28 BST 2026
+done. train time 0.37 h, checkpoint: runs2/final_mres196_s1\last.pth
+=== train final_mres196_s2 Sun Nov 29 22:57:41 BST 2026

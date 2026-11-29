@@ -708,3 +708,30 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   run folders refused; syntax tree of the training logic identical to before; `run_iter1.sh` in a sandbox kept
   the committed log and still started a new run.
 - Not covered: evaluation/aggregation scripts; two simultaneous launches into one folder.
+
+## Iteration 2, session 7 (2026-11-29): CALM study, development protocol, diagnostics, baselines
+- User request: study CALM (arXiv 2207.07061v2, read in full from ~/Downloads), test whether it can improve the
+  method; train and evaluate freely; avoid test-driven decisions; separate output paths. No git operations.
+- Notes: `ITER2_CALM_STUDY.md` (pre-registered H1-H6), report `REPORT_ITERATION2.md`.
+- Protocol: `python make_split.py --data C:/Users/user/data/Market-1501-v15.09.15 --out runs2/split_seed0.json`
+  (601 FIT / 150 VAL ids; VAL 630 queries, 1,730 gallery). Dev runs: `--id-subset runs2/split_seed0.json --no-test-eval`.
+- Code: `common.py` exit heads; `train.py --id-subset --no-test-eval --exits --exit-align --train-res-random --sd-rel`.
+  Regression: committed vs new common.py on runs/sp_mixed_s0, 5 query modes, max embedding difference 0.0.
+  New scripts: iter2_embed / analyze / signals / breakeven / drift_proj / summary / latency; run_iter5_dev.sh,
+  run_iter5_baselines.sh, run_iter5_final.sh (no git). Per-query AP checked against evaluate_rank (max diff 8e-7).
+- Dev runs (seed 0, FIT): dbase 0.17 h, dsp 0.31 h, dex (exits 3-11) 0.31 h, dmres 0.19 h, dmres196 0.28 h,
+  dtiny 0.17 h, dsprel (--sd-rel 1) 0.32 h; dspex paused after epoch 16 (STOP file; ckpt kept) because depth exits
+  were already dominated. Times measured with other jobs on the GPU: rough.
+- VAL mAP full / 192x96 / m11 / 160x80 / 128x64: dbase 93.80/92.24/90.38/88.79/79.57; dsp 93.26/92.89/92.81/92.56/91.92;
+  dmres 92.32/92.15/90.93/91.80/91.22; dmres196 92.82/92.48/91.15/92.05/91.18; dsprel 92.63/92.28/92.03/92.16/91.47;
+  dex depth exits 3/4/5/6 = 77.31/83.20/87.40/89.73, full 92.59; dtiny 91.27 (0.78 G) / 76.76 at 128x64 (0.18 G).
+- Findings (VAL): top-1 consistency is not sufficient for mAP; AP loss of dsp at 128x64 concentrated (worst 10 % =
+  85 % of loss; oracle escalation of 10 % -> 93.61); no label-free signal reaches break-even (AUROC 0.70 needed;
+  best top-1 sim 0.671; norms 0.41-0.53; flip 0.63; embedding probe 0.658); depth exits dominated by resolution;
+  certificate exact (0 violations) but 0 % certified; rank-relevant drift 6-11 % of drift; LTT valid but costly.
+- Test (3 seeds, iteration-1 checkpoints, `runs2/summary_test_iter1.md`): mAP reproduces iteration 1 exactly.
+  sp_mixed: oracle cascade +1.05, top-1 cascade -0.50, break-even AUROC 0.84, top-1 AUROC 0.64; pre-specified
+  128x64 -> 192x96 cascade -0.13 +- 0.03; CALM delta 0.05 on unlabeled queries 0.80 G (baseline 2.99 G).
+  dex on test (one seed): block 3 50.41, full 81.05.
+- Final runs started 21:34: final_tiny_s0..2 (--model vit_tiny_patch16_224), then final_mres196_s0..2
+  (--train-res-random --epochs 196), all 751 ids, --no-test-eval; test embedding to runs2/final_test/.

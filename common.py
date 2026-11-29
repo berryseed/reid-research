@@ -53,12 +53,15 @@ def parse_market_dir(dir_path):
     return items
 
 
-def load_market(root, id_fraction=1.0, seed=0):
-    """root must contain bounding_box_train/, query/ and bounding_box_test/."""
+def load_market(root, id_fraction=1.0, seed=0, keep_pids=None):
+    """root must contain bounding_box_train/, query/ and bounding_box_test/.
+    keep_pids: optional set of training identities to use (iteration-2 FIT split); applied before id_fraction."""
     train = parse_market_dir(os.path.join(root, "bounding_box_train"))
     query = parse_market_dir(os.path.join(root, "query"))
     gallery = parse_market_dir(os.path.join(root, "bounding_box_test"))
     pids = sorted({pid for _, pid, _ in train})
+    if keep_pids is not None:
+        pids = [p for p in pids if p in keep_pids]
     if id_fraction < 1.0:  # low-data setting: keep a random subset of identities
         rng = random.Random(seed)
         n = max(2, int(round(len(pids) * id_fraction)))
@@ -244,7 +247,7 @@ def select_tokens_fuse(x, score, n_keep, n_prefix=1, normalize=True):
 # --------------------------------------------------------------------------- model
 class ReIDViT(nn.Module):
     def __init__(self, name="vit_small_patch16_224", num_classes=751, img_size=(256, 128),
-                 pretrained=True, reduce_layers=(3, 6, 9)):
+                 pretrained=True, reduce_layers=(3, 6, 9), exits=()):
         super().__init__()
         self.vit = timm.create_model(name, pretrained=pretrained, num_classes=0, img_size=img_size)
         assert getattr(self.vit, "num_prefix_tokens", 1) >= 1, "model needs a class token"
@@ -257,6 +260,16 @@ class ReIDViT(nn.Module):
         self.fast_attn = True  # fused SDPA in reduced/merged blocks; False = explicit maps (reference path)
         self.tome_r = 0        # tokens merged per block in mode "merge_r" (official ToMe schedule)
         self.last_counts = []  # [(tokens in attention, tokens in MLP)] per block, from the last forward
+        # iteration 2, early exits: after block l (1-based) the class token goes through its own LayerNorm and
+        # BNNeck; the classifier is shared with the final layer (as CALM shares its output head). Empty = none.
+        self.exits = tuple(sorted(int(l) for l in exits))
+        if self.exits:
+            assert all(1 <= l < len(self.vit.blocks) for l in self.exits), self.exits
+            self.exit_norm = nn.ModuleDict({str(l): nn.LayerNorm(self.dim, eps=1e-6) for l in self.exits})
+            self.exit_bn = nn.ModuleDict({str(l): nn.BatchNorm1d(self.dim) for l in self.exits})
+            for bn in self.exit_bn.values():
+                bn.bias.requires_grad_(False)
+        self._collect = None   # {block: class token} during a forward that asks for exits
 
     def backbone(self, x, mode="none", keep=1.0, hw=None):
         """hw: optional (height, width) to which the input is resized first (fewer patch tokens);
@@ -316,14 +329,28 @@ class ReIDViT(nn.Module):
             else:
                 x = blk(x)
             counts.append((n_in, x.shape[1]))
+            if self._collect is not None and (i + 1) in self.exits:
+                self._collect[i + 1] = x[:, 0]
         self.last_counts = counts
         return v.norm(x)[:, 0]
 
-    def forward(self, x, mode="none", keep=1.0, hw=None):
-        feat = self.backbone(x, mode, keep, hw)   # used by the triplet loss
+    def forward(self, x, mode="none", keep=1.0, hw=None, exits=False):
+        if exits:
+            self._collect = {}
+        try:
+            feat = self.backbone(x, mode, keep, hw)   # used by the triplet loss
+        finally:
+            got, self._collect = self._collect, None
         bn = self.bnneck(feat)                # used for retrieval and distillation
         logits = self.classifier(bn) if self.training else None
-        return feat, bn, logits
+        if not exits:
+            return feat, bn, logits
+        out = []
+        for l in self.exits:  # [(block, feat, bn, logits)] for every early exit
+            f = self.exit_norm[str(l)](got[l])
+            b = self.exit_bn[str(l)](f)
+            out.append((l, f, b, self.classifier(b) if self.training else None))
+        return feat, bn, logits, out
 
 
 def vit_gflops(model, counts=None):

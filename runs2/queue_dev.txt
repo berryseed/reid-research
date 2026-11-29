@@ -1,0 +1,8 @@
+=== train dbase_s0 Sun Nov 29 19:40:17 BST 2026
+done. train time 0.17 h, checkpoint: runs2/dbase_s0\last.pth
+=== train dsp_s0 Sun Nov 29 19:50:45 BST 2026
+done. train time 0.31 h, checkpoint: runs2/dsp_s0\last.pth
+=== train dex_s0 Sun Nov 29 20:10:00 BST 2026
+done. train time 0.31 h, checkpoint: runs2/dex_s0\last.pth
+=== train dspex_s0 Sun Nov 29 20:28:54 BST 2026
+PAUSED dspex_s0

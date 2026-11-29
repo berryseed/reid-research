@@ -48,6 +48,21 @@ def get_args():
     p.add_argument("--margin", type=float, default=0.3)
     p.add_argument("--label-smooth", type=float, default=0.1)
     p.add_argument("--id-fraction", type=float, default=1.0, help="fraction of training identities to use")
+    p.add_argument("--id-subset", default=None,
+                   help="iteration 2: JSON from make_split.py; train only on its fit_pids (VAL identities held out)")
+    p.add_argument("--no-test-eval", action="store_true",
+                   help="never evaluate on the test split during training (iteration-2 development runs)")
+    p.add_argument("--exits", default="",
+                   help="iteration 2: comma-separated blocks (1-based) with an early-exit head, e.g. 4,5,6,7,8,9,10,11")
+    p.add_argument("--sd-rel", type=float, default=0.0,
+                   help="iteration 2: weight of the relational alignment term: mean |cos(cheap_i, sg full_j) - "
+                        "cos(sg full_i, sg full_j)| over pairs i != j of the batch (Suma & Tolias l_rel-ts, "
+                        "D3still-style), added to the two-pass loss; 0 = off")
+    p.add_argument("--train-res-random", action="store_true",
+                   help="iteration 2 baseline: single pass per step at a random input size (full or one of the "
+                        "cheap resolutions, uniform); no second pass, no alignment loss")
+    p.add_argument("--exit-align", type=float, default=1.0,
+                   help="weight of 1 - cos(exit embedding, detached final embedding) in each exit loss")
     p.add_argument("--train-mode", choices=MODES, default="none", help="token reduction in the primary pass")
     p.add_argument("--train-keep", type=float, default=1.0)
     p.add_argument("--sd-mode", choices=MODES + ("lowres", "mixed"), default="none",
@@ -110,8 +125,13 @@ def main():
     amp = device.type == "cuda" and not args.no_amp
     img_size = (args.height, args.width)
 
-    train_items, query, gallery, num_classes = load_market(args.data, args.id_fraction, args.seed)
-    model = ReIDViT(args.model, num_classes, img_size, pretrained=not args.no_pretrained).to(device)
+    keep = set(json.load(open(args.id_subset))["fit_pids"]) if args.id_subset else None
+    train_items, query, gallery, num_classes = load_market(args.data, args.id_fraction, args.seed, keep)
+    exit_blocks = [int(s) for s in args.exits.split(",") if s.strip()]
+    model = ReIDViT(args.model, num_classes, img_size, pretrained=not args.no_pretrained,
+                    exits=exit_blocks).to(device)
+    # CALM-style weights favouring deeper exits (w_l proportional to l); together they weigh as much as one pass
+    exit_w = {l: l / sum(exit_blocks) for l in exit_blocks}
     teacher = None
     if args.teacher:
         if args.sd_mode == "none":
@@ -160,7 +180,8 @@ def main():
         # our own file; weights_only=False is needed for the Python/NumPy RNG states
         ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         for k in ("model", "lr", "epochs", "P", "K", "seed", "sd_mode", "train_mode", "id_fraction",
-                  "sd_weight", "sd_bn", "sd_keep", "train_keep", "teacher"):
+                  "sd_weight", "sd_bn", "sd_keep", "train_keep", "teacher", "id_subset", "exits", "exit_align",
+                  "train_res_random", "sd_rel"):
             if ck["args"].get(k) != vars(args).get(k):
                 raise ValueError(f"--{k} differs from the checkpoint ({ck['args'].get(k)} vs {vars(args).get(k)})")
         model.load_state_dict(ck["model"])
@@ -204,10 +225,20 @@ def main():
                     l_id = l_tri = torch.zeros((), device=device)
                     loss = l_sd
                 else:
-                    feat, bn, logits = model(imgs, args.train_mode, args.train_keep)
+                    hw_main = random.choice((None,) + SD_RES) if args.train_res_random else None
+                    if exit_blocks:
+                        feat, bn, logits, ex = model(imgs, args.train_mode, args.train_keep, hw_main, exits=True)
+                    else:
+                        feat, bn, logits = model(imgs, args.train_mode, args.train_keep, hw_main)
                     l_id = F.cross_entropy(logits.float(), labels, label_smoothing=args.label_smooth)
                     l_tri = batch_hard_triplet(feat, labels, args.margin)
                     loss = l_id + l_tri
+                    for l, f_e, b_e, lg_e in (ex if exit_blocks else ()):
+                        loss = loss + exit_w[l] * (
+                            F.cross_entropy(lg_e.float(), labels, label_smoothing=args.label_smooth)
+                            + batch_hard_triplet(f_e, labels, args.margin)
+                            + args.exit_align * (1 - F.cosine_similarity(b_e.float(), bn.detach().float(),
+                                                                         dim=1)).mean())
                     l_sd = torch.zeros((), device=device)
                 if use_sd and teacher is None:
                     keep = random.choice(SD_KEEPS) if args.sd_keep == "random" else float(args.sd_keep)
@@ -228,6 +259,10 @@ def main():
                     # the reduced-token embedding is pulled onto the (detached) full-token embedding
                     l_sd = (1 - F.cosine_similarity(bn_s.float(), bn.detach().float(), dim=1)).mean()
                     loss = loss + l_id_s + l_tri_s + args.sd_weight * l_sd
+                    if args.sd_rel:
+                        es, ef = F.normalize(bn_s.float(), dim=1), F.normalize(bn.detach().float(), dim=1)
+                        off = ~torch.eye(len(es), dtype=torch.bool, device=es.device)
+                        loss = loss + args.sd_rel * (es @ ef.T - ef @ ef.T)[off].abs().mean()
             optim.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(optim)
@@ -244,7 +279,7 @@ def main():
             rec["peak_vram_gb"] = torch.cuda.max_memory_allocated() / 1e9
         msg = (f"epoch {epoch:3d}/{args.epochs} loss {rec['loss']:.3f} id {rec['id']:.3f} tri {rec['tri']:.3f} "
                f"sd {rec['sd']:.3f} | {train_seconds / 60:.1f} min")
-        if epoch % args.eval_every == 0 or epoch == args.epochs:
+        if not args.no_test_eval and (epoch % args.eval_every == 0 or epoch == args.epochs):
             qf, qp, qc = extract_features(model, q_loader, device, amp=amp)
             gf, gp, gc = extract_features(model, g_loader, device, amp=amp)
             mAP, cmc = evaluate_rank(qf, gf, qp, gp, qc, gc, device)
