@@ -7,3 +7,5 @@ done. train time 0.31 h, checkpoint: runs2/dex_s0\last.pth
 === train dspex_s0 Sun Nov 29 20:28:54 BST 2026
 PAUSED dspex_s0
 === train dspex_s0 Sun Nov 29 23:18:49 BST 2026
+done. train time 0.44 h, checkpoint: runs2/dspex_s0\last.pth
+=== all done Sun Nov 29 23:40:47 BST 2026

@@ -207,6 +207,32 @@ H4: valid, not useful for depth exits.
 - **Intermediate escalation** (128x64 to 192x96 for the 10 % least confident) looked +0.14 on VAL. Pre-specified
   for test, it gave **−0.13 ± 0.03**: a selection effect, rejected.
 
+### 3.7 Post-hoc hypothesis H7: depth exits for single-image GPU latency (validation, one seed)
+
+H7 was formulated after the latency measurements (Section 7.1), so it is labelled post hoc. Hypothesis: a
+compatibility-trained model with depth exits (`dspex`: `sp_mixed` plus exits after blocks 3-11) offers
+single-image GPU latency below what any resolution can reach, at small accuracy cost.
+
+| VAL mAP within a GPU batch-1 latency budget | ≤ 4.5 ms | ≤ 5.0 ms | ≤ 5.5 ms | ≤ 5.8 ms | about 6.1 ms (full) |
+| --- | --- | --- | --- | --- | --- |
+| Dev `sp_mixed` | — | — | — | — | 93.26 |
+| `dex` (baseline + exits) | 91.55 | 91.71 | 92.43 | 92.60 | 92.59 |
+| `dspex` | 91.53 | 92.09 | 92.48 | 93.23 (exit 11) | 93.08 |
+
+| VAL mAP within a CPU batch-1 latency budget | ≤ 10 ms | ≤ 11 ms | ≤ 13 ms | ≤ 15 ms |
+| --- | --- | --- | --- | --- |
+| Dev `sp_mixed` | — | 91.92 | 92.56 | 92.89 |
+| `dspex` | 91.31 (192x96, exit 8) | 91.54 | 92.31 | 92.78 |
+
+- Exits cost `sp_mixed` little: full depth 93.08 vs 93.26, 192x96 92.73 vs 92.89. On the plain baseline the cost
+  was 1.2 mAP.
+- Training time rises about 40 % (0.44 vs 0.31 GPU-h).
+- On the GPU, `dspex` reaches full accuracy 6 % faster (exit 11) and is 23 % faster at −1.2 mAP (exit 9).
+- On the CPU it adds operating points below 10 ms and is about 0.2-0.4 below `sp_mixed` at equal latency.
+- **Per-query adaptive exits are not expected to help here either.** On the GPU, an exit check costs 0.21 ms,
+  about 45 % of a block, so the GFLOPs-based policies of Section 3.2 would be still worse in latency.
+- Decision on VAL: H7 supported. Final configuration retrained with 3 seeds (Section 7.2).
+
 ## 4. Test results for iteration-1 models (3 seeds; no decision was based on these)
 
 `iter2_summary.py` on `runs/{base,base_e216,sp_mixed}_s*`. The mAP values reproduce iteration 1 exactly, which
