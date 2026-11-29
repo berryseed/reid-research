@@ -6,3 +6,4 @@ done. train time 0.31 h, checkpoint: runs2/dsp_s0\last.pth
 done. train time 0.31 h, checkpoint: runs2/dex_s0\last.pth
 === train dspex_s0 Sun Nov 29 20:28:54 BST 2026
 PAUSED dspex_s0
+=== train dspex_s0 Sun Nov 29 23:18:49 BST 2026

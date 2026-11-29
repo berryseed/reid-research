@@ -49,8 +49,8 @@ def hb(rhat, n, delta):
 R = defaultdict(lambda: defaultdict(list))
 for path in a.stats:
     z = np.load(path)
-    grp = re.sub(r"_s\d$", "", os.path.splitext(os.path.basename(path))[0] if path.endswith(".npz") and
-                 "iter1_test" in path else os.path.basename(os.path.dirname(path)))
+    stem = os.path.splitext(os.path.basename(path))[0]
+    grp = re.sub(r"_s\d$", "", os.path.basename(os.path.dirname(path)) if stem.startswith("val_stats") else stem)
     names = [str(n) for n in z["budgets"]]
     full, cheap = "256x128_d12", f"{a.cheap}_d12"
     valid = ~np.isnan(z[full + "/ap"])

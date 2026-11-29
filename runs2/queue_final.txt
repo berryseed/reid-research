@@ -10,3 +10,4 @@ done. train time 0.32 h, checkpoint: runs2/final_mres196_s0\last.pth
 === train final_mres196_s1 Sun Nov 29 22:34:28 BST 2026
 done. train time 0.37 h, checkpoint: runs2/final_mres196_s1\last.pth
 === train final_mres196_s2 Sun Nov 29 22:57:41 BST 2026
+done. train time 0.30 h, checkpoint: runs2/final_mres196_s2\last.pth

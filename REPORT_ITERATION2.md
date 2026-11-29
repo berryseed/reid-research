@@ -21,17 +21,20 @@ calibrates that threshold on unlabeled data so the output stays consistent with 
    `sp_mixed`, an oracle that knows which queries lose accuracy would gain +1.05 mAP at +10 % compute (3 seeds,
    test). But no label-free signal finds those queries well enough. Break-even needs an AUROC of about 0.84;
    the best signal has 0.64. Seven signals were tested, including CALM's three types of measure.
-2. **CALM-style depth early exiting is clearly dominated** by lower input resolution. At about 0.75 GFLOPs an
-   exit after block 3 gives 50.4 test mAP, against 81.5 for `sp_mixed`'s 128x64 query.
+2. **CALM-style depth early exiting is dominated by lower input resolution in GFLOPs and CPU time.** At about
+   0.75 GFLOPs an exit after block 3 gives 50.4 test mAP, against 81.5 for `sp_mixed`'s 128x64 query. But for
+   one image on the GPU, depth is the only knob that reduces latency (Section 7.1), which prompted H7.
 3. **CALM's calibration works, and it is cheap only after compatibility training.** A guarantee of at most 5 %
    top-1 disagreement with the full-cost system, calibrated on unlabeled queries, held in practice. It costs
    2.99 GFLOPs per query for the ordinary model (more than full cost) but **0.80 GFLOPs for `sp_mixed`**.
 4. **A retrieval consistency certificate** (`margin > 2 · drift` implies an unchanged top-1) is exact but
    certifies almost nothing. The rank-relevant part of drift is only 6-11 % of its norm. `sp_mixed` cuts drift
    2.3x but the *rank-relevant* loss of true matches about 9x.
-5. **Baselines.** Single-pass multi-resolution augmentation gets most of `sp_mixed`'s benefit. At equal
-   training time `sp_mixed` is ahead by about 0.4-0.7 mAP (one seed, validation). A ViT-Tiny with its own cheap
-   gallery comes within about 0.65 mAP at equal query cost. Three-seed test numbers: Section 7.
+5. **Baselines the iteration-1 audit asked for (3 seeds, test).** Single-pass multi-resolution augmentation
+   gets most of the way, but at about equal training time `sp_mixed` beats it by **+1.35 to +1.48 mAP at every
+   resolution and +3.66 under merging** (all clear). It also beats a full ViT-Tiny with its own gallery by +1.24
+   at equal query cost. Two-pass compatibility training is therefore justified against these baselines, while
+   still tying the frozen-gallery student (iteration 1).
 6. **Rejected improvements:** relational (pairwise) alignment, depth exits in `sp_mixed`, intermediate-budget
    escalation (pre-specified on validation; −0.13 ± 0.03 on test).
 
@@ -260,7 +263,56 @@ assistant, partly through summarising tools.
 
 ## 7. Final comparison on test (3 seeds, 751 identities)
 
-*To be filled when the final runs finish.*
+New runs: `runs2/final_{mres196,tiny}_s{0,1,2}` (configurations chosen on VAL, retrained on all identities,
+`--no-test-eval`). Iteration-1 rows: `runs/{base,base_e216,sp_mixed}_s*`. Evaluation for all rows uses
+`iter2_embed.py`, so iteration-1 numbers reproduce the iteration-1 report exactly. Source:
+`runs2/summary_test_final.md`.
+
+| Test mAP, 3 seeds | Train GPU-h | Full | 224x112 | 192x96 | merge r=11 | 160x80 | 128x64 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline, 120 ep | 0.22 | 84.45 ± 0.49 | 83.67 ± 0.49 | 81.38 ± 0.35 | 77.42 ± 1.40 | 75.82 ± 0.43 | 60.13 ± 2.69 |
+| Baseline, 216 ep | 0.36-0.40 | **85.11 ± 0.15** | **84.28 ± 0.12** | 82.06 ± 0.18 | 78.97 ± 0.10 | 75.72 ± 0.51 | 57.45 ± 2.34 |
+| Multi-resolution augmentation, 196 ep (new) | 0.30-0.37 | 82.47 ± 0.17 | 82.43 ± 0.18 | 82.25 ± 0.17 | 78.71 ± 0.40 | 81.61 ± 0.20 | 80.02 ± 0.25 |
+| **`sp_mixed`** | 0.35-0.44 | 83.95 ± 0.15 | 83.91 ± 0.16 | **83.60 ± 0.14** | **82.37 ± 0.27** | **83.01 ± 0.15** | **81.50 ± 0.22** |
+| `sp_mixed` − multi-resolution | | +1.48 | +1.47 | +1.35 | +3.66 | +1.41 | +1.47 |
+
+All six differences are **clear** under both noise definitions (combined std ratio 4.4-7.5, paired 3.8-14.9).
+`sp_mixed` had about 20 % more training time (mean 0.40 vs 0.33 GPU-h). On VAL, extending multi-resolution
+training from 120 to 196 epochs changed it by only 0.0-0.5 mAP, so this is unlikely to explain a 1.4 gap.
+Plain multi-resolution augmentation also costs about 2 mAP at full resolution against the 120-epoch baseline.
+
+**Small-model baseline (ViT-Tiny, its own gallery):**
+
+| Query GFLOPs | 0.78 (256x128) | 0.59 (224x112) | 0.42 (192x96) | 0.29 (160x80) |
+| --- | --- | --- | --- | --- |
+| ViT-Tiny mAP | 80.26 ± 0.25 | 79.72 ± 0.24 | 77.61 ± 0.24 | 71.26 ± 1.10 |
+
+At about equal query cost, `sp_mixed`'s 128x64 query (0.72 G) scores 81.50 ± 0.22, **+1.24 over a full-resolution
+ViT-Tiny** (clear). ViT-Tiny also makes the gallery about 4x cheaper to index, which matters if the gallery is
+re-embedded often.
+
+Iteration 1's frozen-gallery student (`fg_mixed`, Suma-Tolias-style) remains `sp_mixed`'s closest competitor:
+not clearly separated (iteration-1 report, Section 6.8).
+
+**CALM findings on the new models.** The multi-resolution baseline behaves like `sp_mixed`: 59 % of its loss in
+the worst 10 % of queries, oracle cascade +1.07, top-1-similarity cascade −0.61, break-even AUROC 0.84, top-1
+AUROC 0.63. ViT-Tiny behaves like an ordinary model at low resolution (loss spread out, break-even out of reach).
+
+## 7.1 Measured latency of exits and resolutions (`runs2/latency_exits.csv`; idle machine)
+
+| Single query, ms | Exit after block 3 | 6 | 9 | 12 (full depth) | One exit check (head + search over 15,913) |
+| --- | --- | --- | --- | --- | --- |
+| GPU batch 1, 256x128 | 1.90 | 3.29 | 4.70 | 6.10 | 0.21 |
+| GPU batch 1, 128x64 | 1.97 | 3.37 | 4.80 | 6.23 | 0.22 |
+| CPU batch 1, 256x128 | 5.30 | 10.04 | 15.10 | 19.85 | 0.62 |
+| CPU batch 1, 128x64 | 3.43 | 5.66 | 8.17 | 10.86 | 0.61 |
+
+**This qualifies Section 3.2.**
+- For one image on the GPU, a smaller input saves nothing (about 6.1-6.2 ms at every resolution: launch
+  overhead). Every skipped block saves about 0.47 ms.
+- So depth is the **only** knob that reduces single-image GPU latency. Depth exits are dominated only in
+  GFLOPs and on the CPU.
+- This motivated one post-hoc experiment, H7 (Section 3.7).
 
 ## 8. Limitations
 
