@@ -87,6 +87,63 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 - To pause the project safely: STOP-file the running run (or let it finish), wait for the process to exit,
   commit/push metrics, confirm no python.exe from `.venv` is running.
 
+## ITERATION 2 STATE (paused 2026-11-30 00:05 for PC shutdown) — READ FIRST
+Report: `REPORT_ITERATION2.md` (sections 1-7.1 final; 7.2 pending). Study note and pre-registered hypotheses:
+`ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` session 7; reasoning: `RESEARCH_LOG.md` Parts 12-13.
+- **Nothing is running.** One run is paused (below). Everything else is finished and pushed.
+- **Git:** the user authorised commits and pushes of verified milestones on 2026-11-29. Never commit a running
+  run's folder (its `ckpt.pth.tmp` breaks `git add`; use `git add -- runs2 ':(exclude)runs2/<run>'`).
+- **Protocol:** 601 FIT / 150 VAL training identities (`runs2/split_seed0.json`, `make_split.py`). Dev runs use
+  `--id-subset runs2/split_seed0.json --no-test-eval`. Every design decision is made on VAL; finals are retrained
+  on all 751 identities (3 seeds) and the test split is evaluated once (`iter2_embed.py --split test`).
+  CALM-style calibration may use unlabeled test queries (label-free consistency).
+- **Outputs:** iteration 2 writes only to `runs2/`. Iteration-1 `runs/` is untouched.
+
+### Findings (details and numbers in the report)
+- Per-query adaptive compute (CALM's core) does not beat fixed budgets. For `sp_mixed` the oracle headroom is
+  real (+1.05 mAP at +10 % compute, test, 3 seeds), but the best label-free signal (top-1 similarity, AUROC
+  0.64) is below the break-even AUROC (0.84). Signals tried and failed: margin, similarity profile, learned
+  profile model, embedding norms, flip agreement, linear probe on the embedding.
+- CALM's top-1 consistency is the wrong target for mAP. Use AP loss; it is concentrated after compatibility
+  training (61 % of the loss in the worst 10 % of queries, test).
+- CALM calibration (LTT, fixed-sequence testing, Hoeffding-Bentkus) is valid. At delta 0.05 it costs 0.80 GFLOPs
+  for `sp_mixed` but 2.99 for the baseline: cheap only after compatibility training.
+- Margin certificate (`s1 - s2 > 2 * drift` gives the same top-1) holds exactly but certifies about 0 %.
+  Rank-relevant drift is 6-11 % of the drift norm; `sp_mixed` makes drift rank-neutral (9x) more than small (2.3x).
+- Depth exits are dominated by resolution in GFLOPs and CPU time (block 3: 50.4 vs 81.5 test mAP at about 0.75 G),
+  but they are the **only** knob that reduces single-image GPU latency (`runs2/latency_exits.csv`).
+- Final 3-seed test: `sp_mixed` beats equal-time multi-resolution augmentation by +1.35 to +1.48 at every
+  resolution (+3.66 under merging) and a full ViT-Tiny by +1.24 at equal query cost. It still ties iteration 1's
+  frozen-gallery student.
+- H7 (post hoc; `sp_mixed` + depth exits for GPU latency): supported on VAL (exit 11: 93.23 at 5.75 ms vs 93.26 at
+  about 6.1 ms; exit 9: -1.2 mAP, 23 % faster). Test pending (below).
+
+### Rejected (do not retry without a new reason)
+Relational alignment `--sd-rel 1` (worse at every VAL budget); depth exits on the plain baseline (-1.2 mAP full);
+intermediate escalation 128x64 -> 192x96 (pre-specified, -0.13 +- 0.03 on test); adaptive exit policies (below
+fixed frontier; GPU exit checks cost 0.21 ms, about 45 % of a block).
+
+### Incomplete experiment and exact resume commands (Git Bash, project folder)
+- `runs2/final_spex_s0`: paused after epoch 66 of 120 (`ckpt.pth` verified, finite). Seeds 1 and 2 not started.
+  Configuration (chosen on VAL): `--sd-mode mixed --exits 3,4,5,6,7,8,9,10,11`, all 751 identities, `--no-test-eval`.
+- 1. Resume seed 0 and run seeds 1-2 (about 1.3 GPU-h; finished runs are skipped):
+  `JOBS="spex" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`
+- 2. Test statistics, once per seed:
+  `for s in 0 1 2; do PYTHONUTF8=1 .venv/Scripts/python.exe iter2_embed.py --data C:/Users/user/data/Market-1501-v15.09.15 --ckpt runs2/final_spex_s$s/last.pth --split test --out runs2/final_test/final_spex_s$s.npz; done`
+- 3. Latency frontiers on test:
+  `PYTHONUTF8=1 .venv/Scripts/python.exe iter2_latency_frontier.py runs2/iter1_test/sp_mixed_s*.npz runs2/final_test/final_spex_s*.npz --device cuda --out runs2/latency_frontier_test_cuda.md`
+  (and the same with `--device cpu --targets 4,6,8,10,11,13,15,20 --out runs2/latency_frontier_test_cpu.md`).
+- 4. Summary: `PYTHONUTF8=1 .venv/Scripts/python.exe iter2_summary.py runs2/iter1_test/*.npz runs2/final_test/*.npz --cheap 128x64 --out runs2/summary_test_final2.md`
+- 5. Fill `REPORT_ITERATION2.md` Section 7.2, then commit and push.
+- Optional: an exact equal-time multi-resolution baseline (about 236 epochs), since `sp_mixed` had about 20 % more time.
+
+### Pitfalls met in iteration 2
+- Long bash heredocs fail on quoting here: write scripts with the Write tool.
+- Python `open(p, 'w')` on Windows writes CRLF; use `newline=''` for files other tools read (shell scripts).
+- Never edit a queue script while bash is executing it; chain a new script instead.
+- Evaluations run next to training contaminate training times: development GPU-hours in `runs2` are rough.
+- All output scripts refuse to overwrite; `train.py` refuses existing runs (except `--resume` of a paused one).
+
 ## PRIORITIES FROM 2026-11-17 (user; supersede earlier novelty and scope rules where they conflict)
 - **Iteration-1 deadline is 2026-11-18.** Goal: a complete, understandable, defensible first iteration,
   not a publication-ready paper. Use existing results as the foundation.
@@ -102,7 +159,7 @@ modify files or run experiments. Explanations go **in the conversation**, not on
   maths, results, fair comparison, negative results, limitations), a beginner study guide
   (`STUDY_GUIDE.md`), supervisor questions with answers (`SUPERVISOR_QA.md`). Save and push regularly.
 
-## State 2026-11-17 evening: ITERATION 1 COMPLETE
+## State 2026-11-17 evening: ITERATION 1 COMPLETE (historical; see ITERATION 2 STATE above)
 - Deliverables written and pushed: `REPORT_ITERATION1.md` (final), `STUDY_GUIDE.md`, `SUPERVISOR_QA.md`.
 - The framing decision below is resolved by the user's 2026-11-17 priorities: iteration 1 = `sp_mixed`
   as a credited combination of existing techniques, evaluated against equal-budget baselines.

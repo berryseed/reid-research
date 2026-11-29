@@ -340,6 +340,12 @@ AUROC 0.63. ViT-Tiny behaves like an ordinary model at low resolution (loss spre
   GFLOPs and on the CPU.
 - This motivated one post-hoc experiment, H7 (Section 3.7).
 
+## 7.2 H7 on test: `sp_mixed` with depth exits (INCOMPLETE)
+
+Final runs `runs2/final_spex_s{0,1,2}` (751 identities, configuration chosen on VAL) were interrupted by a
+planned shutdown: seed 0 is paused after epoch 66 of 120; seeds 1 and 2 have not started. No test number for
+H7 exists yet. Resume commands: `CLAUDE.md`, "ITERATION 2 STATE".
+
 ## 8. Limitations
 
 1. One dataset with native 128x64 crops. Every conclusion about resolution may change on high-resolution data,

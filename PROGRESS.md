@@ -6,6 +6,10 @@ All numbers are Market-1501, ViT-S/16 (ImageNet-21k->1k augreg weights), 256x128
 
 _Last updated: 2026-11-22 (supervisor-review audit)._
 
+## PAUSED 2026-11-30 00:05 (PC shutdown). Nothing is running.
+- Incomplete: `runs2/final_spex_s0` paused after epoch 66 (ckpt.pth); seeds 1-2 not started. Resume commands in
+  `CLAUDE.md` ("ITERATION 2 STATE"). Everything else is finished and pushed.
+
 ## ITERATION 2 (2026-11-29): CALM study and diagnostics. Report: `REPORT_ITERATION2.md`. Not committed.
 - New protocol: 601 FIT / 150 VAL identities (`runs2/split_seed0.json`); all decisions on VAL; test once.
 - Main results: per-query adaptive compute does not beat fixed budgets (signal AUROC 0.64 vs break-even 0.84);

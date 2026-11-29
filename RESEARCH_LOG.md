@@ -886,3 +886,14 @@ some numbers shift on test (break-even AUROC 0.70 vs 0.84). The direction of eve
 ## 12.4 Negative results kept
 Relational alignment (worse everywhere on VAL); intermediate escalation (pre-specified, −0.13 on test); depth
 exits (−14 mAP at equal cost); exit training (−1.2 mAP at full depth).
+
+# Part 13. A latency measurement changed a conclusion (2026-11-29, late)
+
+Depth exits had lost clearly in GFLOPs and on the CPU. The idle-machine latency benchmark then showed the opposite
+picture for one image on the GPU: there a smaller input saves nothing, because the time is launch overhead per
+block, while every skipped block saves about 0.47 ms. So the knob that is worst in GFLOPs is the only one that
+shortens single-image GPU latency. That produced a post-hoc hypothesis (H7): add depth exits to `sp_mixed` to
+serve this regime. On validation it holds: exit 11 matches full accuracy 6 % faster, exit 9 is 23 % faster for
+-1.2 mAP, and exits cost `sp_mixed` little at full depth (0.2 mAP) where they cost the plain baseline 1.2.
+Lesson: "dominated" is only meaningful for a stated cost measure; GFLOPs, CPU time and GPU batch-1 latency
+rank the knobs differently. The 3-seed test of H7 was interrupted by a planned shutdown (CLAUDE.md, resume steps).

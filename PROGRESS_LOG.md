@@ -735,3 +735,18 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   dex on test (one seed): block 3 50.41, full 81.05.
 - Final runs started 21:34: final_tiny_s0..2 (--model vit_tiny_patch16_224), then final_mres196_s0..2
   (--train-res-random --epochs 196), all 751 ids, --no-test-eval; test embedding to runs2/final_test/.
+
+## Session 7b (2026-11-29/30): final baselines, latency, H7, pause for shutdown
+- Final test, 3 seeds, 751 ids (`runs2/summary_test_final.md`): final_mres196 82.47/82.25/81.61/80.02 (full/192/160/128),
+  m11 78.71; final_tiny 80.26 at 0.78 G; sp_mixed beats mres196 by +1.35..+1.48 at all resolutions, +3.66 m11.
+  Train GPU-h: mres196 0.32/0.37/0.30, tiny 0.20/0.21/0.20.
+- Latency (idle machine): `python iter2_latency.py --out runs2/latency_exits.csv`. GPU batch 1: exit 3/6/9/12 =
+  1.90/3.29/4.70/6.10 ms at 256x128; resolution saves nothing on GPU batch 1; check 0.21 ms (GPU), 0.62 ms (CPU).
+- dspex resumed (`JOBS=dspex bash run_iter5_dev.sh ...`), 0.44 h: VAL full 93.08; GPU-latency frontier
+  `runs2/latency_frontier_val_cuda.md`. H7 supported on VAL; finals `final_spex_s0..2` started 23:41.
+- Commits: 6616d24, a5b344e, and the H7 validation commit (pushed).
+- Pause 2026-11-30 00:00: `touch runs2/final_spex_s0/STOP` -> "paused after epoch 66"; queue exited (PAUSED);
+  wrapper task stopped before its embedding step (one FileNotFoundError for the missing last.pth, nothing written).
+  ckpt.pth loaded on CPU: epoch 66, step 13332, finite. No python process, GPU idle.
+  `run_iter5_final.sh` line endings restored to LF (a Python edit had written CRLF; bash ran it regardless).
+- Resume: CLAUDE.md "ITERATION 2 STATE".
