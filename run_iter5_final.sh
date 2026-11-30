@@ -28,6 +28,7 @@ for s in ${SEEDS:-0 1 2}; do
       mres)  train final_mres_s$s --seed $s --train-res-random ;;
       tiny)  train final_tiny_s$s --seed $s --model vit_tiny_patch16_224 ;;
       spex)  train final_spex_s$s --seed $s --sd-mode mixed --exits 3,4,5,6,7,8,9,10,11 ;;
+      spmarg) train final_spmarg_s$s --seed $s --sd-mode mixed --sd-margin 1 ;;
       *) echo "unknown job $job" ;;
     esac
   done

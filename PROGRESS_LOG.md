@@ -769,3 +769,11 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
 - `train.py --sd-margin` (margin-preservation term; resume check gets defaults for later-added flags).
   `runs2/dspmarg_s0` started 12:25 (dev, `--id-subset runs2/split_seed0.json --no-test-eval --seed 0
   --sd-mode mixed --sd-margin 1`).
+- dspmarg_s0 done (0.33 GPU-h). VAL mAP vs dsp_s0: full 93.36/93.26, 224 93.21/93.31, 192 93.07/92.89,
+  160 92.73/92.56, 128 92.25/91.92 (+0.33), m11 92.68/92.81. Pre-specified rule met (barely), finals queued.
+  `iter2_drift_proj.py --ckpts runs2/dsp_s0/last.pth runs2/dspmarg_s0/last.pth --res 128x64 --out runs2/drift_proj_val_marg.md`:
+  median drift 0.376/0.340, max |dS|/d 0.255/0.268, rank-relevant share 0.058/0.071, mean rank-relevant dS
+  -0.0097/-0.0106 (mechanism not confirmed).
+- Queues: `run_iter5_mres236.sh` (final_mres236_s0..2, 236 epochs) running; then
+  `JOBS="spmarg" SEEDS="0 1 2" bash run_iter5_final.sh` (new job `spmarg`, added while the script was idle) and
+  test embeddings `runs2/final_test/final_spmarg_s*.npz`. Test criterion: >= 2 under both conventions vs sp_mixed at 128x64.

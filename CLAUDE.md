@@ -87,16 +87,19 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 - To pause the project safely: STOP-file the running run (or let it finish), wait for the process to exit,
   commit/push metrics, confirm no python.exe from `.venv` is running.
 
-## ITERATION 2 STATE (paused 2026-11-30 00:05 for PC shutdown) — READ FIRST
-Report: `REPORT_ITERATION2.md` (sections 1-7.1 final; 7.2 pending). Study note and pre-registered hypotheses:
-`ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` session 7; reasoning: `RESEARCH_LOG.md` Parts 12-13.
-- **Nothing is running.** One run is paused (below). Everything else is finished and pushed.
+## ITERATION 2 STATE (updated 2026-11-30, session 8) — READ FIRST
+Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note and pre-registered hypotheses:
+`ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` sessions 7-8; reasoning: `RESEARCH_LOG.md` Parts 12-14.
+- **Possibly running** (check `tasklist | grep python`, `runs2/queue_final.txt`): dev `runs2/dspmarg_s0`
+  (`--sd-margin 1`), then the queue `run_iter5_mres236.sh` (`final_mres236_s0..2`, 236 epochs, equal-time
+  multi-resolution baseline, test embeddings at the end). Last commit 63e5cca (H7 test) is pushed.
 - **Git:** the user authorised commits and pushes of verified milestones on 2026-11-29. Never commit a running
   run's folder (its `ckpt.pth.tmp` breaks `git add`; use `git add -- runs2 ':(exclude)runs2/<run>'`).
 - **Protocol:** 601 FIT / 150 VAL training identities (`runs2/split_seed0.json`, `make_split.py`). Dev runs use
   `--id-subset runs2/split_seed0.json --no-test-eval`. Every design decision is made on VAL; finals are retrained
   on all 751 identities (3 seeds) and the test split is evaluated once (`iter2_embed.py --split test`).
   CALM-style calibration may use unlabeled test queries (label-free consistency).
+  VAL is near its ceiling (about 93 mAP) and has twice mis-ranked sub-1-mAP choices: treat VAL gains < 1 mAP as weak.
 - **Outputs:** iteration 2 writes only to `runs2/`. Iteration-1 `runs/` is untouched.
 
 ### Findings (details and numbers in the report)
@@ -115,27 +118,23 @@ Report: `REPORT_ITERATION2.md` (sections 1-7.1 final; 7.2 pending). Study note a
 - Final 3-seed test: `sp_mixed` beats equal-time multi-resolution augmentation by +1.35 to +1.48 at every
   resolution (+3.66 under merging) and a full ViT-Tiny by +1.24 at equal query cost. It still ties iteration 1's
   frozen-gallery student.
-- H7 (post hoc; `sp_mixed` + depth exits for GPU latency): supported on VAL (exit 11: 93.23 at 5.75 ms vs 93.26 at
-  about 6.1 ms; exit 9: -1.2 mAP, 23 % faster). Test pending (below).
+- H7 on test (3 seeds): only partly supported. Exit 10 is 15 % faster on GPU batch 1 for -1.09 mAP, but exits cost
+  0.78 mAP at full depth and 0.9-2.0 at lower resolutions (VAL showed 0.2). A latency-specific model, not an upgrade.
+- Leave-one-out probe (2,360 VAL queries): learned AP-loss predictors do not improve with 3.8x data.
 
 ### Rejected (do not retry without a new reason)
 Relational alignment `--sd-rel 1` (worse at every VAL budget); depth exits on the plain baseline (-1.2 mAP full);
 intermediate escalation 128x64 -> 192x96 (pre-specified, -0.13 +- 0.03 on test); adaptive exit policies (below
 fixed frontier; GPU exit checks cost 0.21 ms, about 45 % of a block).
 
-### Incomplete experiment and exact resume commands (Git Bash, project folder)
-- `runs2/final_spex_s0`: paused after epoch 66 of 120 (`ckpt.pth` verified, finite). Seeds 1 and 2 not started.
-  Configuration (chosen on VAL): `--sd-mode mixed --exits 3,4,5,6,7,8,9,10,11`, all 751 identities, `--no-test-eval`.
-- 1. Resume seed 0 and run seeds 1-2 (about 1.3 GPU-h; finished runs are skipped):
-  `JOBS="spex" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`
-- 2. Test statistics, once per seed:
-  `for s in 0 1 2; do PYTHONUTF8=1 .venv/Scripts/python.exe iter2_embed.py --data C:/Users/user/data/Market-1501-v15.09.15 --ckpt runs2/final_spex_s$s/last.pth --split test --out runs2/final_test/final_spex_s$s.npz; done`
-- 3. Latency frontiers on test:
-  `PYTHONUTF8=1 .venv/Scripts/python.exe iter2_latency_frontier.py runs2/iter1_test/sp_mixed_s*.npz runs2/final_test/final_spex_s*.npz --device cuda --out runs2/latency_frontier_test_cuda.md`
-  (and the same with `--device cpu --targets 4,6,8,10,11,13,15,20 --out runs2/latency_frontier_test_cpu.md`).
-- 4. Summary: `PYTHONUTF8=1 .venv/Scripts/python.exe iter2_summary.py runs2/iter1_test/*.npz runs2/final_test/*.npz --cheap 128x64 --out runs2/summary_test_final2.md`
-- 5. Fill `REPORT_ITERATION2.md` Section 7.2, then commit and push.
-- Optional: an exact equal-time multi-resolution baseline (about 236 epochs), since `sp_mixed` had about 20 % more time.
+### Incomplete / in progress and resume commands (Git Bash, project folder)
+- Dev `runs2/dspmarg_s0` is done (VAL +0.33 at 128x64; mechanism not confirmed; REPORT Section 3.6).
+- Queue 1 (resumable, skips finished runs and embeddings): `bash run_iter5_mres236.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`
+- Queue 2 (after queue 1): `JOBS="spmarg" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`,
+  then per seed `iter2_embed.py --data C:/Users/user/data/Market-1501-v15.09.15 --ckpt runs2/final_spmarg_s$s/last.pth --split test --out runs2/final_test/final_spmarg_s$s.npz`.
+- Then `iter2_summary.py runs2/iter1_test/*.npz runs2/final_test/*.npz --cheap 128x64 --out runs2/summary_test_final3.md`;
+  fill REPORT_ITERATION2.md Section 7.3 (mres236 vs sp_mixed; spmarg vs sp_mixed). Pre-specified test criterion for
+  spmarg: >= 2 under both noise conventions above sp_mixed at 128x64, otherwise not supported.
 
 ### Pitfalls met in iteration 2
 - Long bash heredocs fail on quoting here: write scripts with the Write tool.

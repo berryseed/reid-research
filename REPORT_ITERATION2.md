@@ -223,10 +223,23 @@ H4: valid, not useful for depth exits.
 | Multi-resolution augmentation, 196 ep (equal time) | 0.28 | 92.82 | 92.48 | 91.15 | 92.05 | 91.18 |
 | Dev `sp_mixed` | 0.31 | 93.26 | **92.89** | **92.81** | **92.56** | **91.92** |
 | `sp_mixed` + relational alignment | 0.32 | 92.63 | 92.28 | 92.03 | 92.16 | 91.47 |
+| `sp_mixed` + margin preservation (2026-11-30) | 0.33 | 93.36 | 93.07 | 92.68 | 92.73 | 92.25 |
 | ViT-Tiny, own gallery (query GFLOPs 0.78 / 0.42 / 0.29 / 0.18) | 0.17 | 91.27 | 89.64 | — | 86.70 | 76.76 |
 
 - **Relational alignment** moved the mechanism as intended (rank-relevant loss −0.010 → −0.006) but lowered
   mAP at every budget. Rejected.
+- **Margin preservation** (`--sd-margin 1`, added 2026-11-30). For each training image, the cheap embedding's
+  margin is mean cosine to its true matches minus cosine to the hardest impostor, both against the detached full
+  embeddings of the batch. The term penalises only a margin below the full embedding's own margin,
+  `relu(m(full) − m(cheap))`, so drift that does not hurt ranking is free (compare D3still's ranking term).
+  - VAL: +0.33 at 128x64, +0.17/+0.18 at 160x80/192x96, −0.10 to −0.13 at 224x112 and under merging.
+  - This meets the rule fixed before the result (at least +0.3 at 128x64 or merging, nothing below −0.2).
+    Three-seed finals were therefore run.
+  - The **mechanism was not confirmed** (`runs2/drift_proj_val_marg.md`, 128x64). Drift shrank 10 % (median
+    0.376 → 0.340), but the rank-relevant loss did not: −0.0097 → −0.0106, and the rank-relevant share
+    0.058 → 0.071. So any gain comes from smaller drift or is single-seed noise.
+  - Test criterion, fixed before the test run: supported only if `final_spmarg` beats iteration 1's `sp_mixed`
+    (same recipe without the term) at 128x64 by at least 2 under both noise conventions. Result: Section 7.3.
 - **Multi-resolution augmentation** recovers most of the benefit; at equal time `sp_mixed` is 0.4-0.7 ahead at
   every resolution and 1.7 under merging. These GPU-hours were measured while other jobs shared the GPU, so they
   are rough (Section 8).
