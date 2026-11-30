@@ -67,3 +67,61 @@ epoch  64/120 loss 3.517 id 1.059 tri 0.002 sd 0.028 | 17.1 min
 epoch  65/120 loss 3.522 id 1.059 tri 0.002 sd 0.034 | 17.3 min
 epoch  66/120 loss 3.507 id 1.057 tri 0.001 sd 0.031 | 17.5 min
 paused after epoch 66 (STOP file). Resume with the same command plus --resume. Checkpoint: runs2/final_spex_s0\ckpt.pth
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+device=cuda ids=751 train_images=12936 steps/epoch=202 sd=True
+resumed from runs2/final_spex_s0\ckpt.pth: epoch 66 done, step 13332, 0.29 h trained
+epoch  67/120 loss 3.504 id 1.057 tri 0.001 sd 0.029 | 18.1 min
+epoch  68/120 loss 3.506 id 1.056 tri 0.002 sd 0.032 | 18.4 min
+epoch  69/120 loss 3.503 id 1.056 tri 0.001 sd 0.031 | 18.7 min
+epoch  70/120 loss 3.506 id 1.057 tri 0.002 sd 0.029 | 19.0 min
+epoch  71/120 loss 3.492 id 1.055 tri 0.001 sd 0.028 | 19.3 min
+epoch  72/120 loss 3.498 id 1.054 tri 0.001 sd 0.034 | 19.6 min
+epoch  73/120 loss 3.491 id 1.054 tri 0.002 sd 0.030 | 19.8 min
+epoch  74/120 loss 3.494 id 1.054 tri 0.002 sd 0.032 | 20.1 min
+epoch  75/120 loss 3.487 id 1.053 tri 0.001 sd 0.030 | 20.4 min
+epoch  76/120 loss 3.480 id 1.053 tri 0.001 sd 0.028 | 20.6 min
+epoch  77/120 loss 3.482 id 1.052 tri 0.001 sd 0.031 | 20.9 min
+epoch  78/120 loss 3.476 id 1.052 tri 0.001 sd 0.028 | 21.2 min
+epoch  79/120 loss 3.473 id 1.051 tri 0.001 sd 0.028 | 21.4 min
+epoch  80/120 loss 3.475 id 1.051 tri 0.001 sd 0.029 | 21.7 min
+epoch  81/120 loss 3.470 id 1.051 tri 0.001 sd 0.027 | 22.0 min
+epoch  82/120 loss 3.479 id 1.051 tri 0.001 sd 0.032 | 22.2 min
+epoch  83/120 loss 3.474 id 1.051 tri 0.001 sd 0.030 | 22.5 min
+epoch  84/120 loss 3.465 id 1.049 tri 0.001 sd 0.029 | 22.8 min
+epoch  85/120 loss 3.467 id 1.049 tri 0.001 sd 0.029 | 23.1 min
+epoch  86/120 loss 3.458 id 1.048 tri 0.001 sd 0.027 | 23.3 min
+epoch  87/120 loss 3.466 id 1.049 tri 0.001 sd 0.030 | 23.6 min
+epoch  88/120 loss 3.466 id 1.049 tri 0.002 sd 0.027 | 23.9 min
+epoch  89/120 loss 3.468 id 1.048 tri 0.002 sd 0.033 | 24.2 min
+epoch  90/120 loss 3.457 id 1.047 tri 0.001 sd 0.029 | 24.5 min
+epoch  91/120 loss 3.451 id 1.047 tri 0.001 sd 0.025 | 24.8 min
+epoch  92/120 loss 3.453 id 1.046 tri 0.001 sd 0.029 | 25.1 min
+epoch  93/120 loss 3.451 id 1.047 tri 0.001 sd 0.027 | 25.3 min
+epoch  94/120 loss 3.454 id 1.047 tri 0.001 sd 0.030 | 25.6 min
+epoch  95/120 loss 3.447 id 1.046 tri 0.001 sd 0.026 | 25.8 min
+epoch  96/120 loss 3.451 id 1.046 tri 0.001 sd 0.028 | 26.1 min
+epoch  97/120 loss 3.444 id 1.046 tri 0.000 sd 0.027 | 26.3 min
+epoch  98/120 loss 3.447 id 1.046 tri 0.001 sd 0.028 | 26.5 min
+epoch  99/120 loss 3.448 id 1.046 tri 0.000 sd 0.030 | 26.8 min
+epoch 100/120 loss 3.450 id 1.046 tri 0.001 sd 0.031 | 27.0 min
+epoch 101/120 loss 3.446 id 1.045 tri 0.001 sd 0.030 | 27.3 min
+epoch 102/120 loss 3.447 id 1.046 tri 0.001 sd 0.029 | 27.5 min
+epoch 103/120 loss 3.445 id 1.046 tri 0.001 sd 0.027 | 27.8 min
+epoch 104/120 loss 3.446 id 1.045 tri 0.001 sd 0.028 | 28.0 min
+epoch 105/120 loss 3.447 id 1.045 tri 0.001 sd 0.029 | 28.2 min
+epoch 106/120 loss 3.450 id 1.045 tri 0.001 sd 0.031 | 28.5 min
+epoch 107/120 loss 3.444 id 1.045 tri 0.001 sd 0.029 | 28.7 min
+epoch 108/120 loss 3.445 id 1.045 tri 0.001 sd 0.028 | 29.0 min
+epoch 109/120 loss 3.441 id 1.045 tri 0.001 sd 0.027 | 29.3 min
+epoch 110/120 loss 3.436 id 1.044 tri 0.001 sd 0.027 | 29.6 min
+epoch 111/120 loss 3.444 id 1.044 tri 0.000 sd 0.030 | 29.9 min
+epoch 112/120 loss 3.440 id 1.045 tri 0.001 sd 0.025 | 30.1 min
+epoch 113/120 loss 3.441 id 1.045 tri 0.001 sd 0.028 | 30.4 min
+epoch 114/120 loss 3.446 id 1.044 tri 0.001 sd 0.031 | 30.7 min
+epoch 115/120 loss 3.441 id 1.044 tri 0.001 sd 0.027 | 30.9 min
+epoch 116/120 loss 3.442 id 1.045 tri 0.001 sd 0.027 | 31.2 min
+epoch 117/120 loss 3.442 id 1.044 tri 0.001 sd 0.030 | 31.4 min
+epoch 118/120 loss 3.442 id 1.045 tri 0.001 sd 0.026 | 31.7 min
+epoch 119/120 loss 3.439 id 1.045 tri 0.001 sd 0.026 | 31.9 min
+epoch 120/120 loss 3.442 id 1.045 tri 0.001 sd 0.027 | 32.2 min
+done. train time 0.54 h, checkpoint: runs2/final_spex_s0\last.pth

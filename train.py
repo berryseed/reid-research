@@ -58,6 +58,11 @@ def get_args():
                    help="iteration 2: weight of the relational alignment term: mean |cos(cheap_i, sg full_j) - "
                         "cos(sg full_i, sg full_j)| over pairs i != j of the batch (Suma & Tolias l_rel-ts, "
                         "D3still-style), added to the two-pass loss; 0 = off")
+    p.add_argument("--sd-margin", type=float, default=0.0,
+                   help="iteration 2: weight of the margin-preservation term. For image i, with similarities to the "
+                        "detached full embeddings f_j of the other batch images: m(e) = mean_pos cos(e, f_j) - "
+                        "max_neg cos(e, f_k); loss = mean_i relu(m(f_i) - m(cheap_i)). Penalises only drift that "
+                        "lowers true matches against the hardest impostors (cf. D3still's ranking term); 0 = off")
     p.add_argument("--train-res-random", action="store_true",
                    help="iteration 2 baseline: single pass per step at a random input size (full or one of the "
                         "cheap resolutions, uniform); no second pass, no alignment loss")
@@ -181,8 +186,11 @@ def main():
         ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         for k in ("model", "lr", "epochs", "P", "K", "seed", "sd_mode", "train_mode", "id_fraction",
                   "sd_weight", "sd_bn", "sd_keep", "train_keep", "teacher", "id_subset", "exits", "exit_align",
-                  "train_res_random", "sd_rel"):
-            if ck["args"].get(k) != vars(args).get(k):
+                  "train_res_random", "sd_rel", "sd_margin"):
+            # flags added after a checkpoint was written are absent from it: treat absent as the flag's default
+            late = {"id_subset": None, "exits": "", "exit_align": 1.0, "train_res_random": False, "sd_rel": 0.0,
+                    "sd_margin": 0.0}
+            if ck["args"].get(k, late.get(k)) != vars(args).get(k):
                 raise ValueError(f"--{k} differs from the checkpoint ({ck['args'].get(k)} vs {vars(args).get(k)})")
         model.load_state_dict(ck["model"])
         optim.load_state_dict(ck["optim"])
@@ -259,6 +267,17 @@ def main():
                     # the reduced-token embedding is pulled onto the (detached) full-token embedding
                     l_sd = (1 - F.cosine_similarity(bn_s.float(), bn.detach().float(), dim=1)).mean()
                     loss = loss + l_id_s + l_tri_s + args.sd_weight * l_sd
+                    if args.sd_margin:
+                        es, ef = F.normalize(bn_s.float(), dim=1), F.normalize(bn.detach().float(), dim=1)
+                        eye = torch.eye(len(es), dtype=torch.bool, device=es.device)
+                        pos = (labels[:, None] == labels[None]) & ~eye
+                        neg = labels[:, None] != labels[None]
+
+                        def rank_margin(sim):
+                            mp = (sim * pos).sum(1) / pos.sum(1).clamp(min=1)
+                            return mp - sim.masked_fill(~neg, -9.0).max(1).values
+
+                        loss = loss + args.sd_margin * F.relu(rank_margin(ef @ ef.T) - rank_margin(es @ ef.T)).mean()
                     if args.sd_rel:
                         es, ef = F.normalize(bn_s.float(), dim=1), F.normalize(bn.detach().float(), dim=1)
                         off = ~torch.eye(len(es), dtype=torch.bool, device=es.device)

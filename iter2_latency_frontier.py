@@ -12,6 +12,9 @@ import argparse
 import csv
 import os
 
+import re
+from collections import defaultdict
+
 import numpy as np
 
 p = argparse.ArgumentParser()
@@ -28,9 +31,11 @@ targets = [float(x) for x in a.targets.split(",")]
 L = [f"# mAP against measured single-query latency ({a.device}, batch 1)", "",
      "| model | " + " | ".join(f"<= {t} ms" for t in targets) + " |", "| --- | " + " | ".join("---" for _ in targets) + " |"]
 fronts = []
+groups = defaultdict(list)
 for path in a.stats:
     z = np.load(path)
-    tag = os.path.basename(os.path.dirname(path)) or os.path.basename(path)
+    base = os.path.basename(path)
+    tag = os.path.basename(os.path.dirname(path)) if base == "val_stats.npz" else os.path.splitext(base)[0]
     v = ~np.isnan(z["256x128_d12/ap"])
     pts = []
     for n in z["budgets"]:
@@ -51,7 +56,25 @@ for path in a.stats:
             front.append(q)
             best = q[1]
     fronts.append((tag, front))
+    groups[re.sub(r"_s\d+$", "", tag)].append({q[2]: q for q in pts})
 L.append("")
+if any(len(g) > 1 for g in groups.values()):
+    L += ["## Mean over seeds (budget chosen on the seed-mean mAP; +- = std over seeds)", "",
+          "| model (seeds) | " + " | ".join(f"<= {t} ms" for t in targets) + " |",
+          "| --- | " + " | ".join("---" for _ in targets) + " |"]
+    for g, runs in groups.items():
+        names = set.intersection(*(set(r) for r in runs))
+        mean = {n: (runs[0][n][0], float(np.mean([r[n][1] for r in runs])), float(np.std([r[n][1] for r in runs]))) for n in names}
+        cells = []
+        for t_ in targets:
+            ok = [(n, v) for n, v in mean.items() if v[0] <= t_]
+            if not ok:
+                cells.append("—")
+                continue
+            n, v = max(ok, key=lambda q: q[1][1])
+            cells.append(f"{v[1]:.2f} +- {v[2]:.2f} ({n})")
+        L.append(f"| {g} ({len(runs)}) | " + " | ".join(cells) + " |")
+    L.append("")
 for tag, front in fronts:
     L.append(f"Frontier {tag}: " + ", ".join(f"{n} {l:.2f} ms {m:.2f}" for l, m, n in front))
 open(a.out, "w", encoding="utf-8").write("\n".join(L) + "\n")

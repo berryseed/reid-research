@@ -1,6 +1,6 @@
 # Iteration 2: what Confident Adaptive Language Modeling (CALM) can and cannot do for budget-compatible re-ID
 
-**Report of 2026-11-29.** Market-1501, ViT-S/16. Study note and pre-registered hypotheses, written before any
+**Report of 2026-11-29, completed 2026-11-30.** Market-1501, ViT-S/16. Study note and pre-registered hypotheses, written before any
 result: `ITER2_CALM_STUDY.md`. All numbers are our own runs unless marked as published.
 
 ## Summary
@@ -20,10 +20,14 @@ calibrates that threshold on unlabeled data so the output stays consistent with 
 1. **Per-query adaptive computation does not help on this dataset** (CALM's core). There is real headroom: for
    `sp_mixed`, an oracle that knows which queries lose accuracy would gain +1.05 mAP at +10 % compute (3 seeds,
    test). But no label-free signal finds those queries well enough. Break-even needs an AUROC of about 0.84;
-   the best signal has 0.64. Seven signals were tested, including CALM's three types of measure.
+   the best signal has 0.64. Seven signals were tested, including CALM's three types of measure. A 3.8x
+   larger leave-one-out training set did not improve the learned predictors: they are not short of data.
 2. **CALM-style depth early exiting is dominated by lower input resolution in GFLOPs and CPU time.** At about
    0.75 GFLOPs an exit after block 3 gives 50.4 test mAP, against 81.5 for `sp_mixed`'s 128x64 query. But for
    one image on the GPU, depth is the only knob that reduces latency (Section 7.1), which prompted H7.
+   On test (3 seeds) H7 holds only in part. `sp_mixed` trained with exits is 15 % faster at exit 10 for
+   −1.09 mAP. But the exits cost 0.78 mAP at full depth and 0.9-2.0 mAP at lower resolutions, which VAL had
+   not shown. So it is a separate model for latency-bound GPU serving, not a free upgrade (Section 7.2).
 3. **CALM's calibration works, and it is cheap only after compatibility training.** A guarantee of at most 5 %
    top-1 disagreement with the full-cost system, calibrated on unlabeled queries, held in practice. It costs
    2.99 GFLOPs per query for the ordinary model (more than full cost) but **0.80 GFLOPs for `sp_mixed`**.
@@ -35,8 +39,9 @@ calibrates that threshold on unlabeled data so the output stays consistent with 
    resolution and +3.66 under merging** (all clear). It also beats a full ViT-Tiny with its own gallery by +1.24
    at equal query cost. Two-pass compatibility training is therefore justified against these baselines, while
    still tying the frozen-gallery student (iteration 1).
-6. **Rejected improvements:** relational (pairwise) alignment, depth exits in `sp_mixed`, intermediate-budget
-   escalation (pre-specified on validation; −0.13 ± 0.03 on test).
+6. **Rejected improvements:** relational (pairwise) alignment, intermediate-budget escalation (pre-specified
+   on validation; −0.13 ± 0.03 on test). Depth exits are not an improvement of `sp_mixed` but a latency
+   trade-off (point 2).
 
 **Contribution.** An empirical, mechanistic account of *when* confident adaptive computation can pay off for
 cheap-query retrieval, and of what compatibility training changes. It is not a new method. The useful
@@ -163,6 +168,27 @@ escalated to full cost:
 
 Compatibility training makes adaptivity *possible in principle* by concentrating the loss. The signals we have
 sit just below what it needs.
+
+**Is the learned predictor only short of data? No** (`iter2_loo_probe.py`, added 2026-11-30, evaluation only).
+- Setup: every one of the 2,360 VAL images is a query once, against all other VAL images (leave-one-out).
+  That is 3.8x the 621 standard VAL queries. The 5 folds are grouped by identity, and the regularisation was
+  fixed in advance. The target is "loses more than 1 AP point at 128x64".
+- Sources: `runs2/dsp_s0/val_loo_probe_128x64.md`, `runs2/dmres196_s0/val_loo_probe_128x64.md`.
+
+| AUROC, leave-one-out VAL (dev `sp_mixed` / dev multi-res) | 25 % of training folds | 50 % | 100 % |
+| --- | --- | --- | --- |
+| top-1 similarity alone (no training) | 0.710 / 0.684 | | |
+| learned, similarity profile | 0.711 / 0.678 | 0.709 / 0.682 | 0.714 / 0.688 |
+| learned, embedding + profile | 0.596 / 0.636 | 0.631 / 0.663 | 0.641 / 0.666 |
+
+- The profile model is flat in training-set size and no better than the raw top-1 similarity. More data does
+  not help it.
+- The embedding probe improves with data (about +0.02 AUROC per doubling) but stays below the raw signal.
+  Reaching break-even at that rate would need orders of magnitude more labelled queries (a rough
+  extrapolation, not a measurement).
+- Every cascade is below the fixed-budget frontier (−0.03 to −0.36 mAP), while the oracle gives +0.83.
+- So the missing information is not in these label-free features, rather than hidden by a small training set.
+  This answers Limitation 2's open question for these feature sets.
 
 ### 3.5 The margin certificate and CALM calibration (H4, H5)
 
@@ -340,18 +366,55 @@ AUROC 0.63. ViT-Tiny behaves like an ordinary model at low resolution (loss spre
   GFLOPs and on the CPU.
 - This motivated one post-hoc experiment, H7 (Section 3.7).
 
-## 7.2 H7 on test: `sp_mixed` with depth exits (INCOMPLETE)
+## 7.2 H7 on test: `sp_mixed` with depth exits (3 seeds, 751 identities)
 
-Final runs `runs2/final_spex_s{0,1,2}` (751 identities, configuration chosen on VAL) were interrupted by a
-planned shutdown: seed 0 is paused after epoch 66 of 120; seeds 1 and 2 have not started. No test number for
-H7 exists yet. Resume commands: `CLAUDE.md`, "ITERATION 2 STATE".
+Runs `runs2/final_spex_s{0,1,2}` (`--sd-mode mixed --exits 3,4,5,6,7,8,9,10,11`, configuration chosen on VAL),
+test evaluated once (`runs2/final_test/final_spex_s*.npz`). Sources: `runs2/latency_frontier_test_cuda.md`,
+`runs2/latency_frontier_test_cpu.md`, `runs2/summary_test_final2.md`. Latencies are the idle-machine measurements
+of Section 7.1; `sp_mixed` = iteration 1's three seeds. Differences are paired by seed index; "comb." and
+"paired" are |difference| divided by the combined std and by the std of the paired differences.
+
+| Test mAP, GPU batch 1, 256x128 | latency | `final_spex` | vs `sp_mixed` full (83.95 ± 0.15, 6.09 ms) | comb. / paired |
+| --- | --- | --- | --- | --- |
+| exit after block 3 | 1.90 ms | 53.83 ± 1.45 | −30.12 | 20.7 / 19.8 |
+| exit 6 | 3.29 ms | 76.35 ± 0.56 | −7.60 | 13.2 / 11.2 |
+| exit 9 | 4.70 ms (−23 %) | 81.74 ± 0.26 | −2.21 | 7.4 / 6.2 |
+| exit 10 | 5.16 ms (−15 %) | 82.86 ± 0.30 | −1.09 | 3.2 / 3.1 |
+| exit 11 | 5.64 ms (−7 %) | 83.38 ± 0.26 | −0.57 (all 3 seeds lower) | 1.9 / 1.9 |
+| full depth | 6.09 ms | 83.17 ± 0.35 | −0.78 | 2.1 / 2.1 |
+
+| Test mAP at other budgets (full depth) | 224x112 | 192x96 | 160x80 | 128x64 | merge r = 11 |
+| --- | --- | --- | --- | --- | --- |
+| `sp_mixed` | 83.91 ± 0.16 | 83.60 ± 0.14 | 83.01 ± 0.15 | 81.50 ± 0.22 | 82.37 ± 0.27 |
+| `final_spex` | 82.97 ± 0.30 | 82.48 ± 0.22 | 81.54 ± 0.27 | 79.49 ± 0.34 | 81.99 ± 0.42 |
+| difference | −0.94 | −1.12 | −1.47 | −2.01 | −0.38 (tie) |
+
+CPU batch 1 (best fixed budget within the latency target): `final_spex` is below `sp_mixed` at every target that
+`sp_mixed` can reach (11 ms: 81.07 vs 81.50; 13 ms: 82.16 vs 83.01; 15 ms: 82.72 vs 83.60; 20 ms: 83.38 vs
+83.95). Below 10.9 ms only `final_spex` has operating points (for example 79.86 at 9.65 ms, 192x96 exit 8).
+
+**Verdict: H7 is only partly supported on test.**
+- *Supported:* exits give single-image GPU latencies that no resolution or merging budget reaches. Exit 10 is
+  15 % faster for −1.09 mAP; exit 9 is 23 % faster for −2.21. Both still beat the multi-resolution baseline's
+  full model (82.47 at 6.09 ms) at exit 10.
+- *Not supported:* "at small accuracy cost". Training exits into `sp_mixed` costs 0.78 mAP at full depth
+  (borderline-clear, 2.1 under both conventions) and 0.9-2.0 mAP at reduced resolution (clear). The CALM
+  calibration cost also rises (1.21 vs 0.80 GFLOPs at delta 0.05). Training time rises about 30 %
+  (0.50-0.54 vs 0.35-0.44 GPU-h).
+- *VAL did not predict this.* On VAL the full-depth cost was 0.18 and the 192x96 cost 0.16. Test costs are
+  4-7x larger. VAL mAP is near its ceiling (about 93, 150 identities), which compresses differences below
+  about 1 mAP. This is the second VAL-to-test reversal (after intermediate escalation, Section 3.6). A larger
+  or harder validation set is needed to resolve sub-1-mAP design choices.
+- *Deployment reading:* `final_spex` is a separate model for latency-bound single-image GPU serving, not a free
+  upgrade. Where queries are batched, served on the CPU, or budgeted in GFLOPs, plain `sp_mixed` is better.
 
 ## 8. Limitations
 
 1. One dataset with native 128x64 crops. Every conclusion about resolution may change on high-resolution data,
    where condition (a) of Section 5 may hold for more queries and depth or merging may fare better.
-2. Development models have one seed; VAL is small (621 valid queries). The learned predictors had about 310
-   training queries per fold, so a larger calibration set might help them.
+2. Development models have one seed; VAL is small (621 valid queries) and near its mAP ceiling (about 93),
+   which hid sub-1-mAP costs that appeared on test (Sections 3.6, 7.2). A 3.8x larger leave-one-out set did
+   not improve the learned predictors (Section 3.4), so their failure is not a data shortage.
 3. Development training times were measured while other jobs shared the GPU, so they are rough.
 4. The CALM consistency notions used are top-1 image and top-1 identity; mAP-level risk control needs labels.
 5. Merging remains our ToMe-style variant (iteration-1 audit D1).

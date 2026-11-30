@@ -897,3 +897,24 @@ serve this regime. On validation it holds: exit 11 matches full accuracy 6 % fas
 -1.2 mAP, and exits cost `sp_mixed` little at full depth (0.2 mAP) where they cost the plain baseline 1.2.
 Lesson: "dominated" is only meaningful for a stated cost measure; GFLOPs, CPU time and GPU batch-1 latency
 rank the knobs differently. The 3-seed test of H7 was interrupted by a planned shutdown (CLAUDE.md, resume steps).
+
+# Part 14. H7 on test, and what a near-ceiling validation set hides (2026-11-30)
+
+**What was tested.** H7 says that training depth exits into `sp_mixed` gives single-image GPU latency below
+6.1 ms at little accuracy cost. Three seeds, 751 identities, test evaluated once.
+
+**What happened.** The latency half holds: exit 10 answers in 5.16 ms (15 % faster) at 82.86 mAP; nothing else
+we have gets below 6.1 ms on one GPU image. The "little cost" half fails: the same weights lose 0.78 mAP at full
+depth and 1-2 mAP at reduced resolution against `sp_mixed` trained without exits. Validation had shown 0.2.
+
+**Why validation missed it (interpretation).** The exit heads share the classifier and pull the early blocks
+toward features that are already discriminative at block 3-9. That competes with what the final layers need,
+the same effect seen on the plain baseline (-1.2 at full depth). On VAL (150 people, mAP about 93) every model
+is near the ceiling, so a cost of under 1 mAP is compressed into noise. This is the second time VAL ranked a
+sub-1-mAP choice differently from test. The lesson for iteration 3: a validation set must be hard enough to
+resolve the effect sizes being decided on, or such choices must be pre-registered and confirmed on test.
+
+**Is the adaptive predictor just starved of data?** No. With every VAL image as a query (2,360, 3.8x more),
+grouped by identity, the profile model's AUROC does not move with training size (0.711-0.714) and never beats
+the raw top-1 similarity it is built from. The embedding probe gains about 0.02 per doubling but stays below it.
+The information needed to spot the queries that a cheap pass ruins is not in these label-free features.

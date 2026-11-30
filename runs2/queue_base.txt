@@ -7,3 +7,4 @@ done. train time 0.17 h, checkpoint: runs2/dtiny_s0\last.pth
 === all done Sun Nov 29 21:16:21 BST 2026
 === train dmres196_s0 Sun Nov 29 21:16:30 BST 2026
 done. train time 0.28 h, checkpoint: runs2/dmres196_s0\last.pth
+=== train dspmarg_s0 Mon Nov 30 12:25:29 BST 2026

@@ -6,9 +6,13 @@ All numbers are Market-1501, ViT-S/16 (ImageNet-21k->1k augreg weights), 256x128
 
 _Last updated: 2026-11-22 (supervisor-review audit)._
 
-## PAUSED 2026-11-30 00:05 (PC shutdown). Nothing is running.
-- Incomplete: `runs2/final_spex_s0` paused after epoch 66 (ckpt.pth); seeds 1-2 not started. Resume commands in
-  `CLAUDE.md` ("ITERATION 2 STATE"). Everything else is finished and pushed.
+## 2026-11-30 (resumed): H7 tested; predictor data question answered
+- H7 finals `final_spex_s0..2` finished (0.54/0.50/0.50 GPU-h) and tested once. H7 only partly supported:
+  exit 10 is 15 % faster on GPU batch 1 for -1.09 mAP, but exits cost 0.78 mAP at full depth and 0.9-2.0 at
+  lower resolutions (VAL had shown 0.2). REPORT_ITERATION2.md Section 7.2.
+- Leave-one-out probe (`iter2_loo_probe.py`, 2,360 VAL queries): learned predictors do not improve with 3.8x
+  more data; not data-limited (Section 3.4).
+- Running: `runs2/dspmarg_s0` (dev, `--sd-margin 1`, margin-preservation term), evaluated on VAL when done.
 
 ## ITERATION 2 (2026-11-29): CALM study and diagnostics. Report: `REPORT_ITERATION2.md`. Not committed.
 - New protocol: 601 FIT / 150 VAL identities (`runs2/split_seed0.json`); all decisions on VAL; test once.

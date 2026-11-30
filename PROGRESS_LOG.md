@@ -750,3 +750,22 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   ckpt.pth loaded on CPU: epoch 66, step 13332, finite. No python process, GPU idle.
   `run_iter5_final.sh` line endings restored to LF (a Python edit had written CRLF; bash ran it regardless).
 - Resume: CLAUDE.md "ITERATION 2 STATE".
+
+## Session 8 (2026-11-30): resume, H7 test, leave-one-out probe, margin term
+- Resumed: `JOBS="spex" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt`
+  ("resumed from ckpt.pth: epoch 66 done, step 13332, 0.29 h trained"), then
+  `iter2_embed.py --split test --out runs2/final_test/final_spex_s{0,1,2}.npz`. Train GPU-h 0.54/0.50/0.50.
+- `iter2_latency_frontier.py`: tag now from the file name (all `runs2/*_test/*.npz` had collapsed to one tag);
+  new seed-mean table. Outputs `runs2/latency_frontier_test_{cuda,cpu}.md`; `runs2/summary_test_final2.md`.
+- Test, 3 seeds, GPU batch 1, 256x128: final_spex exit 3/6/9/10/11/12 = 53.83/76.35/81.74/82.86/83.38/83.17
+  at 1.90/3.29/4.70/5.16/5.64/6.09 ms; sp_mixed 83.95 +- 0.15 at 6.09 ms. Exit 11 -0.57 (1.9/1.9: tie by
+  convention, all seeds lower), full depth -0.78 (2.1/2.1), exit 10 -1.09 (3.2/3.1).
+  Other budgets final_spex vs sp_mixed: 224 82.97/83.91, 192 82.48/83.60, 160 81.54/83.01, 128 79.49/81.50,
+  m11 81.99/82.37. CALM delta 0.05: 1.21 vs 0.80 GFLOPs.
+- `iter2_loo_probe.py` (new): first launch hung 77 min with 7 s CPU in DataLoader workers (num_workers=2 next to
+  training); stopped, set num_workers=0, reran in minutes. AUROC (dsp_s0 / dmres196_s0): top-1 0.710/0.684;
+  profile 0.711-0.714 / 0.678-0.688 (25-100 % of folds); embedding+profile 0.596->0.641 / 0.636->0.666.
+  All cascade gains negative; oracle +0.83/+0.82.
+- `train.py --sd-margin` (margin-preservation term; resume check gets defaults for later-added flags).
+  `runs2/dspmarg_s0` started 12:25 (dev, `--id-subset runs2/split_seed0.json --no-test-eval --seed 0
+  --sd-mode mixed --sd-margin 1`).
