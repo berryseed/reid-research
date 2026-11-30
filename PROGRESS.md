@@ -14,7 +14,9 @@ _Last updated: 2026-11-22 (supervisor-review audit)._
   more data; not data-limited (Section 3.4).
 - Margin preservation (`dspmarg_s0`, VAL): +0.33 at 128x64, within -0.13 elsewhere; mechanism not confirmed
   (rank-relevant drift not reduced). Pre-specified rule met, so 3-seed finals `final_spmarg_s0..2` are queued.
-- Running: `final_mres236_s0..2` (exact equal-time multi-resolution baseline), then `final_spmarg_s0..2`.
+- Exact equal-time multi-resolution baseline (`final_mres236`, 0.39-0.40 GPU-h): `sp_mixed` still ahead by
+  +1.05 to +1.26 at every resolution, +3.38 under merging (all clear). Audit item closed.
+- Running: `final_spmarg_s0..2` (margin-term finals), then test embeddings.
 
 ## ITERATION 2 (2026-11-29): CALM study and diagnostics. Report: `REPORT_ITERATION2.md`. Not committed.
 - New protocol: 601 FIT / 150 VAL identities (`runs2/split_seed0.json`); all decisions on VAL; test once.

@@ -90,9 +90,8 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 ## ITERATION 2 STATE (updated 2026-11-30, session 8) — READ FIRST
 Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note and pre-registered hypotheses:
 `ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` sessions 7-8; reasoning: `RESEARCH_LOG.md` Parts 12-14.
-- **Possibly running** (check `tasklist | grep python`, `runs2/queue_final.txt`): dev `runs2/dspmarg_s0`
-  (`--sd-margin 1`), then the queue `run_iter5_mres236.sh` (`final_mres236_s0..2`, 236 epochs, equal-time
-  multi-resolution baseline, test embeddings at the end). Last commit 63e5cca (H7 test) is pushed.
+- **Possibly running** (check `tasklist | grep python`, `runs2/queue_final.txt`): margin-term finals
+  `runs2/final_spmarg_s0..2` (`JOBS=spmarg`), then their test embeddings. Everything else is finished and pushed.
 - **Git:** the user authorised commits and pushes of verified milestones on 2026-11-29. Never commit a running
   run's folder (its `ckpt.pth.tmp` breaks `git add`; use `git add -- runs2 ':(exclude)runs2/<run>'`).
 - **Protocol:** 601 FIT / 150 VAL training identities (`runs2/split_seed0.json`, `make_split.py`). Dev runs use
@@ -115,8 +114,8 @@ Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note a
   Rank-relevant drift is 6-11 % of the drift norm; `sp_mixed` makes drift rank-neutral (9x) more than small (2.3x).
 - Depth exits are dominated by resolution in GFLOPs and CPU time (block 3: 50.4 vs 81.5 test mAP at about 0.75 G),
   but they are the **only** knob that reduces single-image GPU latency (`runs2/latency_exits.csv`).
-- Final 3-seed test: `sp_mixed` beats equal-time multi-resolution augmentation by +1.35 to +1.48 at every
-  resolution (+3.66 under merging) and a full ViT-Tiny by +1.24 at equal query cost. It still ties iteration 1's
+- Final 3-seed test: `sp_mixed` beats exactly-equal-time multi-resolution augmentation (236 ep, `final_mres236`) by
+  +1.05 to +1.26 at every resolution (+3.38 under merging; all clear) and a full ViT-Tiny by +1.24 at equal query cost. It still ties iteration 1's
   frozen-gallery student.
 - H7 on test (3 seeds): only partly supported. Exit 10 is 15 % faster on GPU batch 1 for -1.09 mAP, but exits cost
   0.78 mAP at full depth and 0.9-2.0 at lower resolutions (VAL showed 0.2). A latency-specific model, not an upgrade.
@@ -129,11 +128,11 @@ fixed frontier; GPU exit checks cost 0.21 ms, about 45 % of a block).
 
 ### Incomplete / in progress and resume commands (Git Bash, project folder)
 - Dev `runs2/dspmarg_s0` is done (VAL +0.33 at 128x64; mechanism not confirmed; REPORT Section 3.6).
-- Queue 1 (resumable, skips finished runs and embeddings): `bash run_iter5_mres236.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`
+- Queue 1 `run_iter5_mres236.sh`: DONE (final_mres236_s0..2 trained and tested; REPORT Section 7).
 - Queue 2 (after queue 1): `JOBS="spmarg" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`,
   then per seed `iter2_embed.py --data C:/Users/user/data/Market-1501-v15.09.15 --ckpt runs2/final_spmarg_s$s/last.pth --split test --out runs2/final_test/final_spmarg_s$s.npz`.
 - Then `iter2_summary.py runs2/iter1_test/*.npz runs2/final_test/*.npz --cheap 128x64 --out runs2/summary_test_final3.md`;
-  fill REPORT_ITERATION2.md Section 7.3 (mres236 vs sp_mixed; spmarg vs sp_mixed). Pre-specified test criterion for
+  fill REPORT_ITERATION2.md Section 7.3 (spmarg vs sp_mixed; use iter2_compare.py). Pre-specified test criterion for
   spmarg: >= 2 under both noise conventions above sp_mixed at 128x64, otherwise not supported.
 
 ### Pitfalls met in iteration 2

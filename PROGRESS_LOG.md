@@ -777,3 +777,8 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
 - Queues: `run_iter5_mres236.sh` (final_mres236_s0..2, 236 epochs) running; then
   `JOBS="spmarg" SEEDS="0 1 2" bash run_iter5_final.sh` (new job `spmarg`, added while the script was idle) and
   test embeddings `runs2/final_test/final_spmarg_s*.npz`. Test criterion: >= 2 under both conventions vs sp_mixed at 128x64.
+- final_mres236_s0..2 done (0.40/0.40/0.39 GPU-h), test embedded. `iter2_compare.py` (new; seed-paired, both
+  noise conventions): `--a runs2/iter1_test/sp_mixed_s{0,1,2}.npz --b runs2/final_test/final_mres236_s{0,1,2}.npz
+  --out runs2/compare_test_mres236_vs_sp_mixed.md`: mres236 82.69/82.67/82.51/81.85/80.44, m11 79.00;
+  sp_mixed ahead +1.26/+1.24/+1.09/+1.16/+1.05, m11 +3.38, all clear (comb 4.3-8.1, paired 3.3-25.9).
+  mres236 vs mres196: +0.22..+0.42, tie (m11 borderline +0.29).

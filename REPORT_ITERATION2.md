@@ -35,8 +35,8 @@ calibrates that threshold on unlabeled data so the output stays consistent with 
    certifies almost nothing. The rank-relevant part of drift is only 6-11 % of its norm. `sp_mixed` cuts drift
    2.3x but the *rank-relevant* loss of true matches about 9x.
 5. **Baselines the iteration-1 audit asked for (3 seeds, test).** Single-pass multi-resolution augmentation
-   gets most of the way, but at about equal training time `sp_mixed` beats it by **+1.35 to +1.48 mAP at every
-   resolution and +3.66 under merging** (all clear). It also beats a full ViT-Tiny with its own gallery by +1.24
+   gets most of the way, but at exactly equal training time `sp_mixed` beats it by **+1.05 to +1.26 mAP at every
+   resolution and +3.38 under merging** (all clear; +1.35 to +1.48 against the shorter 196-epoch run). It also beats a full ViT-Tiny with its own gallery by +1.24
    at equal query cost. Two-pass compatibility training is therefore justified against these baselines, while
    still tying the frozen-gallery student (iteration 1).
 6. **Rejected improvements:** relational (pairwise) alignment, intermediate-budget escalation (pre-specified
@@ -339,11 +339,22 @@ New runs: `runs2/final_{mres196,tiny}_s{0,1,2}` (configurations chosen on VAL, r
 | Baseline, 216 ep | 0.36-0.40 | **85.11 ± 0.15** | **84.28 ± 0.12** | 82.06 ± 0.18 | 78.97 ± 0.10 | 75.72 ± 0.51 | 57.45 ± 2.34 |
 | Multi-resolution augmentation, 196 ep (new) | 0.30-0.37 | 82.47 ± 0.17 | 82.43 ± 0.18 | 82.25 ± 0.17 | 78.71 ± 0.40 | 81.61 ± 0.20 | 80.02 ± 0.25 |
 | **`sp_mixed`** | 0.35-0.44 | 83.95 ± 0.15 | 83.91 ± 0.16 | **83.60 ± 0.14** | **82.37 ± 0.27** | **83.01 ± 0.15** | **81.50 ± 0.22** |
-| `sp_mixed` − multi-resolution | | +1.48 | +1.47 | +1.35 | +3.66 | +1.41 | +1.47 |
+| Multi-resolution augmentation, 236 ep (exact equal time, added 2026-11-30) | 0.39-0.40 | 82.69 ± 0.22 | 82.67 ± 0.21 | 82.51 ± 0.21 | 79.00 ± 0.32 | 81.85 ± 0.13 | 80.44 ± 0.09 |
+| `sp_mixed` − multi-resolution 196 ep | | +1.48 | +1.47 | +1.35 | +3.66 | +1.41 | +1.47 |
+| `sp_mixed` − multi-resolution 236 ep | | +1.26 | +1.24 | +1.09 | +3.38 | +1.16 | +1.05 |
 
-All six differences are **clear** under both noise definitions (combined std ratio 4.4-7.5, paired 3.8-14.9).
-`sp_mixed` had about 20 % more training time (mean 0.40 vs 0.33 GPU-h). On VAL, extending multi-resolution
-training from 120 to 196 epochs changed it by only 0.0-0.5 mAP, so this is unlikely to explain a 1.4 gap.
+All six differences against the 196-epoch run are **clear** under both noise definitions (combined std ratio
+4.4-7.5, paired 3.8-14.9). That run had about 20 % less training time than `sp_mixed` (mean 0.33 vs 0.40 GPU-h).
+
+**The exact equal-time baseline closes that gap** (`runs2/final_mres236_s{0,1,2}`, `run_iter5_mres236.sh`;
+0.39-0.40 GPU-h, inside `sp_mixed`'s 0.35-0.44).
+- The 40 extra epochs help the baseline by +0.22 to +0.42, a tie at every budget
+  (`runs2/compare_test_mres236_vs_mres196.md`).
+- `sp_mixed` still wins all six budgets clearly: +1.05 to +1.26 at every resolution and +3.38 under merging.
+  The noise ratios are 4.3-8.1 combined and 3.3-25.9 paired (`runs2/compare_test_mres236_vs_sp_mixed.md`,
+  `iter2_compare.py`).
+- So the advantage of two-pass compatibility training over single-pass augmentation is not a training-time
+  artefact. About 0.2-0.4 of the earlier gap was.
 Plain multi-resolution augmentation also costs about 2 mAP at full resolution against the 120-epoch baseline.
 
 **Small-model baseline (ViT-Tiny, its own gallery):**
@@ -440,7 +451,8 @@ CPU batch 1 (best fixed budget within the latency target): `final_spex` is below
 2. **Test on high-resolution data first** (CUHK03-NP or MSMT17). Section 5's conditions are dataset-dependent.
 3. **Use CALM's calibration as a deployment tool:** choose the cheapest budget that meets a label-free
    consistency guarantee. It is cheap only for compatibility-trained models.
-4. **Settle `sp_mixed` vs multi-resolution augmentation and vs ViT-Tiny** with the three-seed test numbers
-   (Section 7), and decide whether the compatible-cheap-query setting is worth pursuing at all.
+4. **`sp_mixed` vs multi-resolution augmentation and ViT-Tiny is settled on Market-1501** (Section 7: clear wins
+   at exactly equal training time). Whether the compatible-cheap-query setting is worth pursuing depends on a
+   second dataset, and on whether `sp_mixed` can be separated from the frozen-gallery student.
 5. **Training-side work** should target rank-relevant drift: the mechanism `sp_mixed` already exploits. The
    relational term tried here did not work, and a ranking-aware alternative needs a validation-first design.
