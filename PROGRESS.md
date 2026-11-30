@@ -16,7 +16,9 @@ _Last updated: 2026-11-22 (supervisor-review audit)._
   (rank-relevant drift not reduced). Pre-specified rule met, so 3-seed finals `final_spmarg_s0..2` are queued.
 - Exact equal-time multi-resolution baseline (`final_mres236`, 0.39-0.40 GPU-h): `sp_mixed` still ahead by
   +1.05 to +1.26 at every resolution, +3.38 under merging (all clear). Audit item closed.
-- Running: `final_spmarg_s0..2` (margin-term finals), then test embeddings.
+- Margin-term finals (`final_spmarg_s0..2`, test): +0.15 at 128x64 (tie), +0.46 at full (borderline);
+  pre-specified criterion failed, rejected (REPORT_ITERATION2.md Section 7.3).
+- Nothing is running. Iteration 2 complete on Market-1501.
 
 ## ITERATION 2 (2026-11-29): CALM study and diagnostics. Report: `REPORT_ITERATION2.md`. Not committed.
 - New protocol: 601 FIT / 150 VAL identities (`runs2/split_seed0.json`); all decisions on VAL; test once.

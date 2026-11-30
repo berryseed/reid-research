@@ -90,8 +90,7 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 ## ITERATION 2 STATE (updated 2026-11-30, session 8) — READ FIRST
 Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note and pre-registered hypotheses:
 `ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` sessions 7-8; reasoning: `RESEARCH_LOG.md` Parts 12-14.
-- **Possibly running** (check `tasklist | grep python`, `runs2/queue_final.txt`): margin-term finals
-  `runs2/final_spmarg_s0..2` (`JOBS=spmarg`), then their test embeddings. Everything else is finished and pushed.
+- **Nothing is running; nothing is partial.** All iteration-2 experiments are finished, tested and pushed.
 - **Git:** the user authorised commits and pushes of verified milestones on 2026-11-29. Never commit a running
   run's folder (its `ckpt.pth.tmp` breaks `git add`; use `git add -- runs2 ':(exclude)runs2/<run>'`).
 - **Protocol:** 601 FIT / 150 VAL training identities (`runs2/split_seed0.json`, `make_split.py`). Dev runs use
@@ -124,16 +123,11 @@ Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note a
 ### Rejected (do not retry without a new reason)
 Relational alignment `--sd-rel 1` (worse at every VAL budget); depth exits on the plain baseline (-1.2 mAP full);
 intermediate escalation 128x64 -> 192x96 (pre-specified, -0.13 +- 0.03 on test); adaptive exit policies (below
-fixed frontier; GPU exit checks cost 0.21 ms, about 45 % of a block).
+fixed frontier; GPU exit checks cost 0.21 ms, about 45 % of a block); margin preservation `--sd-margin 1` (VAL +0.33,
+test +0.15 at 128x64 = tie; doubles CALM calibration cost; rank-relevant drift not reduced).
 
-### Incomplete / in progress and resume commands (Git Bash, project folder)
-- Dev `runs2/dspmarg_s0` is done (VAL +0.33 at 128x64; mechanism not confirmed; REPORT Section 3.6).
-- Queue 1 `run_iter5_mres236.sh`: DONE (final_mres236_s0..2 trained and tested; REPORT Section 7).
-- Queue 2 (after queue 1): `JOBS="spmarg" SEEDS="0 1 2" bash run_iter5_final.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs2/queue_final.txt 2>&1`,
-  then per seed `iter2_embed.py --data C:/Users/user/data/Market-1501-v15.09.15 --ckpt runs2/final_spmarg_s$s/last.pth --split test --out runs2/final_test/final_spmarg_s$s.npz`.
-- Then `iter2_summary.py runs2/iter1_test/*.npz runs2/final_test/*.npz --cheap 128x64 --out runs2/summary_test_final3.md`;
-  fill REPORT_ITERATION2.md Section 7.3 (spmarg vs sp_mixed; use iter2_compare.py). Pre-specified test criterion for
-  spmarg: >= 2 under both noise conventions above sp_mixed at 128x64, otherwise not supported.
+### Incomplete experiments
+- None. Remaining work needs a second dataset (user sign-up; REPORT_ITERATION2.md Section 9).
 
 ### Pitfalls met in iteration 2
 - Long bash heredocs fail on quoting here: write scripts with the Write tool.

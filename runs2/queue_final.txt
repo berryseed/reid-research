@@ -20,3 +20,26 @@ done. train time 0.50 h, checkpoint: runs2/final_spex_s1\last.pth
 === train final_spex_s2 Mon Nov 30 11:52:52 BST 2026
 done. train time 0.50 h, checkpoint: runs2/final_spex_s2\last.pth
 === all done Mon Nov 30 12:23:17 BST 2026
+=== train final_mres236_s0 Mon Nov 30 12:46:43 BST 2026
+done. train time 0.40 h, checkpoint: runs2/final_mres236_s0\last.pth
+128x64_d12: 0.720 G  mAP 80.54  R1 92.04  top-1 same as full 95.2
+m11_d12: 1.407 G  mAP 78.79  R1 90.47  top-1 same as full 95.9
+saved runs2/final_test/final_mres236_s0.npz
+=== train final_mres236_s1 Mon Nov 30 13:12:06 BST 2026
+done. train time 0.40 h, checkpoint: runs2/final_mres236_s1\last.pth
+128x64_d12: 0.720 G  mAP 80.36  R1 92.04  top-1 same as full 95.8
+m11_d12: 1.407 G  mAP 79.37  R1 91.33  top-1 same as full 96.6
+saved runs2/final_test/final_mres236_s1.npz
+=== train final_mres236_s2 Mon Nov 30 13:37:35 BST 2026
+done. train time 0.39 h, checkpoint: runs2/final_mres236_s2\last.pth
+128x64_d12: 0.720 G  mAP 80.42  R1 92.25  top-1 same as full 96.1
+m11_d12: 1.407 G  mAP 78.84  R1 90.91  top-1 same as full 95.5
+saved runs2/final_test/final_mres236_s2.npz
+=== mres236 done Mon Nov 30 14:02:30 BST 2026
+=== train final_spmarg_s0 Mon Nov 30 14:02:52 BST 2026
+done. train time 0.40 h, checkpoint: runs2/final_spmarg_s0\last.pth
+=== train final_spmarg_s1 Mon Nov 30 14:27:32 BST 2026
+done. train time 0.41 h, checkpoint: runs2/final_spmarg_s1\last.pth
+=== train final_spmarg_s2 Mon Nov 30 14:52:33 BST 2026
+done. train time 0.40 h, checkpoint: runs2/final_spmarg_s2\last.pth
+=== all done Mon Nov 30 15:17:12 BST 2026

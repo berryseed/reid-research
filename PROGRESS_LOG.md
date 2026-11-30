@@ -782,3 +782,9 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   --out runs2/compare_test_mres236_vs_sp_mixed.md`: mres236 82.69/82.67/82.51/81.85/80.44, m11 79.00;
   sp_mixed ahead +1.26/+1.24/+1.09/+1.16/+1.05, m11 +3.38, all clear (comb 4.3-8.1, paired 3.3-25.9).
   mres236 vs mres196: +0.22..+0.42, tie (m11 borderline +0.29).
+- final_spmarg_s0..2 done (0.40/0.41/0.40 GPU-h), test embedded. `iter2_compare.py ... --out
+  runs2/compare_test_spmarg_vs_sp_mixed.md`: 84.41/84.28/83.86/83.28/81.65, m11 82.50; vs sp_mixed
+  +0.46 (1.7/2.0 borderline), +0.37, +0.26, +0.26, +0.15 (0.6/0.6 tie), m11 +0.12. Criterion failed: rejected.
+  `iter2_summary.py ... --out runs2/summary_test_final3.md`: spmarg CALM delta 0.05 1.61 GFLOPs (sp_mixed 0.80),
+  worst-10 % loss share 63.8 %, oracle cascade +1.31, top-1 AUROC 0.65.
+- Machine idle; all iteration-2 experiments complete.

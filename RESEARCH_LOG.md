@@ -918,3 +918,12 @@ resolve the effect sizes being decided on, or such choices must be pre-registere
 grouped by identity, the profile model's AUROC does not move with training size (0.711-0.714) and never beats
 the raw top-1 similarity it is built from. The embedding probe gains about 0.02 per doubling but stays below it.
 The information needed to spot the queries that a cheap pass ruins is not in these label-free features.
+
+**A ranking-aware training term (margin preservation), and why it failed.** The idea followed directly from the
+drift analysis: if only the part of drift that lowers true matches against impostors hurts, penalise only that.
+On validation it gave +0.33 at 128x64 and passed the rule written before the result. But the mechanism check
+already disagreed: total drift fell 10 %, while rank-relevant drift did not fall. On test (3 seeds) the 128x64
+gain was +0.15, a tie, and the term doubled the cost of CALM calibration. The likely reason (interpretation): in
+a PK batch of 64 images the hardest impostor is rarely the gallery's hardest impostor, so the in-batch margin is a
+weak proxy for the ranking that mAP measures. A memory bank of gallery-like negatives would be the next design, not
+attempted here. The general lesson stands: a one-seed validation gain of about 0.3 is noise in this protocol.

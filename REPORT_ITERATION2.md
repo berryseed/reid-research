@@ -39,8 +39,9 @@ calibrates that threshold on unlabeled data so the output stays consistent with 
    resolution and +3.38 under merging** (all clear; +1.35 to +1.48 against the shorter 196-epoch run). It also beats a full ViT-Tiny with its own gallery by +1.24
    at equal query cost. Two-pass compatibility training is therefore justified against these baselines, while
    still tying the frozen-gallery student (iteration 1).
-6. **Rejected improvements:** relational (pairwise) alignment, intermediate-budget escalation (pre-specified
-   on validation; −0.13 ± 0.03 on test). Depth exits are not an improvement of `sp_mixed` but a latency
+6. **Rejected improvements:** relational (pairwise) alignment; intermediate-budget escalation (pre-specified
+   on validation; −0.13 ± 0.03 on test); a margin-preservation term (+0.33 on validation, +0.15 on test at
+   128x64, a tie; Section 7.3). Depth exits are not an improvement of `sp_mixed` but a latency
    trade-off (point 2).
 
 **Contribution.** An empirical, mechanistic account of *when* confident adaptive computation can pay off for
@@ -432,6 +433,28 @@ CPU batch 1 (best fixed budget within the latency target): `final_spex` is below
 - *Deployment reading:* `final_spex` is a separate model for latency-bound single-image GPU serving, not a free
   upgrade. Where queries are batched, served on the CPU, or budgeted in GFLOPs, plain `sp_mixed` is better.
 
+## 7.3 Margin preservation on test (3 seeds, 751 identities; criterion fixed before training)
+
+Runs `runs2/final_spmarg_s{0,1,2}` (`--sd-mode mixed --sd-margin 1`, 0.40-0.41 GPU-h, the same as `sp_mixed`),
+test evaluated once. Source: `runs2/compare_test_spmarg_vs_sp_mixed.md` (`iter2_compare.py`), and
+`runs2/summary_test_final3.md` for the CALM rows.
+
+| Test mAP, 3 seeds | Full | 224x112 | 192x96 | 160x80 | 128x64 | merge r=11 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sp_mixed` | 83.95 ± 0.15 | 83.91 ± 0.16 | 83.60 ± 0.14 | 83.01 ± 0.15 | 81.50 ± 0.22 | 82.37 ± 0.27 |
+| `sp_mixed` + margin | 84.41 ± 0.23 | 84.28 ± 0.26 | 83.86 ± 0.21 | 83.28 ± 0.23 | 81.65 ± 0.13 | 82.50 ± 0.22 |
+| difference (comb. / paired) | +0.46 (1.7 / 2.0) | +0.37 (1.2 / 1.6) | +0.26 (1.0 / 1.0) | +0.26 (1.0 / 1.1) | **+0.15 (0.6 / 0.6)** | +0.12 (0.3 / 0.8) |
+
+**Verdict: not supported.**
+- The pre-specified criterion (at least 2 under both conventions at 128x64) fails: +0.15 is a tie.
+- The largest difference is at full resolution (+0.46, borderline), where the term should matter least. This
+  inverts the VAL pattern (+0.33 at 128x64, +0.10 at full). It is a post-hoc observation, not a claim.
+- The term makes CALM calibration twice as expensive: at delta = 0.05 it needs 1.61 GFLOPs per query against
+  0.80. Top-1 agreement with the full model gets worse even where mAP does not.
+- This agrees with the VAL mechanism check: the term reduced total drift, not rank-relevant drift.
+- Lesson: a one-seed VAL gain of +0.33 is inside the noise of this protocol. The pre-specified test protected
+  the report from a false positive here, as it did for intermediate escalation.
+
 ## 8. Limitations
 
 1. One dataset with native 128x64 crops. Every conclusion about resolution may change on high-resolution data,
@@ -454,5 +477,10 @@ CPU batch 1 (best fixed budget within the latency target): `final_spex` is below
 4. **`sp_mixed` vs multi-resolution augmentation and ViT-Tiny is settled on Market-1501** (Section 7: clear wins
    at exactly equal training time). Whether the compatible-cheap-query setting is worth pursuing depends on a
    second dataset, and on whether `sp_mixed` can be separated from the frozen-gallery student.
-5. **Training-side work** should target rank-relevant drift: the mechanism `sp_mixed` already exploits. The
-   relational term tried here did not work, and a ranking-aware alternative needs a validation-first design.
+5. **Training-side work** should target rank-relevant drift: the mechanism `sp_mixed` already exploits. Two
+   attempts failed: relational alignment (worse on VAL) and in-batch margin preservation (test tie; it reduced
+   total drift, not rank-relevant drift). A next design would take its negatives from a memory bank of
+   gallery-like images rather than a 64-image batch.
+6. **Strengthen the validation protocol before more sub-1-mAP design work.** VAL (150 identities, mAP about 93)
+   mis-ranked three choices whose test effects were below 1 mAP (escalation, exits, margin term). Use more
+   validation identities, several dev seeds, or a harder second dataset.
