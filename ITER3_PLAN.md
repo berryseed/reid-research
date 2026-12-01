@@ -94,3 +94,42 @@ exact official steps. Plan once a dataset is in hand: reproduce baseline, equal-
 Chosen only after the mechanism results, each with its own dated pre-registration. Candidates: gradient-interaction
 fixes if P4 shows conflict, gallery-aware negatives (memory bank) if the hard-query analysis supports them,
 calibrated fixed-budget versus adaptive policies at equal risk, and the calibration finding on the second dataset.
+
+## Amendment A1 (2026-12-01, before any RandPerson result): second dataset and its hypotheses
+
+**Access outcome.** MSMT17 needs a signed release agreement (academic use only, no redistribution, no images in
+publications) e-mailed to the dataset owner; CUHK03's official pages are offline or blocked, and the only
+working copies are third-party mirrors (not used); PRW's official Drive link now requires a Google sign-in.
+All three need the user. The **RandPerson** subset (Wang, Liao, Shao 2020; Apache-2.0 licence, official Drive link
+in the authors' README) was downloaded: `randperson_subset.tar.gz`, 1,449,114,372 bytes, SHA-256
+9f2fdd841036f012536a7bc221f5aed644850ac88932c8a8b5f7e20c48c73d00. It is synthetic. It is used as an interim
+generalisation test, not as a substitute for a real-world benchmark.
+
+**Why it is a meaningful test.** Market-1501 crops are natively 128x64, so a 128x64 query loses almost nothing.
+RandPerson crops vary: height median 178 px, 5th-95th percentile 87-510 px, 33 % at least 256 px (3,000-image
+sample). Resolution reduction here discards real detail.
+
+**Protocol** (`make_randperson_split.py`, `runs3/randperson_split.json`; seed 20261201): identity-disjoint TRAIN
+800 identities (13,239 images), DEV 1,000, CONFIRM 1,000, CALIB 1,000, reserve 4,200; 2 queries per test identity
+from 2 cameras; 19 (scene, camera) pairs act as cameras; same-identity same-camera matches ignored. DEV is for
+diagnostics. CONFIRM is evaluated once per configuration listed here. Calibration experiments calibrate on CALIB
+queries and evaluate on CONFIRM queries against one shared gallery (`calconf` root), so no identity is on both
+sides.
+
+**Runs (fixed now, 3 seeds each, recipes exactly as on Market-1501, trained on TRAIN only):** single-pass baseline
+120 epochs (`rp_base`), equal-time multi-resolution 236 epochs (`rp_mres236`), `sp_mixed` 120 epochs
+(`rp_sp`). Training GPU-hours are measured and reported; if `rp_mres236` and `rp_sp` differ by more than 15 % in
+mean GPU-hours, that is stated next to every comparison.
+
+**Hypotheses, judged on CONFIRM with the hierarchical bootstrap (Section 1.3):**
+- **G1.** `rp_sp` beats `rp_mres236` at 128x64 and under merging (interval excludes 0), as on Market-1501.
+- **G2.** Resolution costs more here: `rp_sp`'s full-minus-128x64 mAP gap is larger than its Market-1501 gap
+  (2.45), and per-query AP loss at 128x64 increases with the query's native height (Spearman correlation > 0,
+  bootstrap interval excludes 0).
+- **G3.** Compatibility training concentrates AP loss: the share of total 128x64 AP loss in the worst 10 % of
+  queries is higher for `rp_sp` than for `rp_base`.
+- **G4.** CALM calibration (top-1 consistency, delta 0.05, epsilon 0.05, as in iteration 2) needs fewer GFLOPs per
+  query for `rp_sp` than for `rp_base`.
+- **G5 (exploratory, no prediction).** Market-trained models evaluated directly on CONFIRM without retraining:
+  does the ranking of baseline, multi-resolution and `sp_mixed` survive the domain shift?
+- No prediction for full-cost mAP; reported as observed.
