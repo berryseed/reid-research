@@ -63,6 +63,16 @@ def get_args():
                         "detached full embeddings f_j of the other batch images: m(e) = mean_pos cos(e, f_j) - "
                         "max_neg cos(e, f_k); loss = mean_i relu(m(f_i) - m(cheap_i)). Penalises only drift that "
                         "lowers true matches against the hardest impostors (cf. D3still's ranking term); 0 = off")
+    p.add_argument("--sd-cheap-sup", type=float, default=1.0,
+                   help="iteration 3 ablation: weight of the cheap pass's own CE + triplet losses (0 = the cheap pass "
+                        "learns only through the alignment term)")
+    p.add_argument("--sd-stopgrad", type=int, default=1, choices=(0, 1),
+                   help="iteration 3 ablation: 1 = alignment target is the detached full embedding (default); "
+                        "0 = the alignment gradient also flows into the full pass")
+    p.add_argument("--grad-cos-every", type=int, default=0,
+                   help="iteration 3 diagnostic: every N steps, log cosines between the backbone gradients of the "
+                        "full-pass loss, the cheap-pass loss and the alignment loss (0 = off; costs 3 extra backward "
+                        "passes on those steps, training itself is unchanged)")
     p.add_argument("--train-res-random", action="store_true",
                    help="iteration 2 baseline: single pass per step at a random input size (full or one of the "
                         "cheap resolutions, uniform); no second pass, no alignment loss")
@@ -119,6 +129,26 @@ def save_resume_ckpt(path, **state):
     tmp = path + ".tmp"
     torch.save(state, tmp)
     os.replace(tmp, path)
+
+
+def grad_cosines(model, parts):
+    """Cosines and norms of the backbone gradients of each loss part (iteration-3 gradient-conflict diagnostic).
+
+    Gradients are taken with torch.autograd.grad on the same graph (retain_graph), so the training step that
+    follows is unchanged. Losses are scaled by 1024 before differentiation to avoid fp16 underflow; cosines and
+    norm ratios are scale-free."""
+    params = [p for n, p in model.named_parameters() if n.startswith("vit.") and p.requires_grad]
+    flat = {}
+    for k, l in parts.items():
+        gs = torch.autograd.grad(l.float() * 1024.0, params, retain_graph=True, allow_unused=True)
+        flat[k] = torch.cat([(torch.zeros_like(p) if g is None else g).float().flatten() for g, p in zip(gs, params)])
+    out = {}
+    keys = list(flat)
+    for i, a in enumerate(keys):
+        out[f"norm_{a}"] = float(flat[a].norm() / 1024.0)
+        for b in keys[i + 1:]:
+            out[f"cos_{a}_{b}"] = float(F.cosine_similarity(flat[a], flat[b], dim=0))
+    return out
 
 
 def main():
@@ -186,10 +216,10 @@ def main():
         ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         for k in ("model", "lr", "epochs", "P", "K", "seed", "sd_mode", "train_mode", "id_fraction",
                   "sd_weight", "sd_bn", "sd_keep", "train_keep", "teacher", "id_subset", "exits", "exit_align",
-                  "train_res_random", "sd_rel", "sd_margin"):
+                  "train_res_random", "sd_rel", "sd_margin", "sd_cheap_sup", "sd_stopgrad"):
             # flags added after a checkpoint was written are absent from it: treat absent as the flag's default
             late = {"id_subset": None, "exits": "", "exit_align": 1.0, "train_res_random": False, "sd_rel": 0.0,
-                    "sd_margin": 0.0}
+                    "sd_margin": 0.0, "sd_cheap_sup": 1.0, "sd_stopgrad": 1}
             if ck["args"].get(k, late.get(k)) != vars(args).get(k):
                 raise ValueError(f"--{k} differs from the checkpoint ({ck['args'].get(k)} vs {vars(args).get(k)})")
         model.load_state_dict(ck["model"])
@@ -210,6 +240,7 @@ def main():
             model.bnneck.eval()  # student embedding computed as at test time (teacher's running statistics)
         t0 = time.perf_counter()
         sums = {"loss": 0.0, "id": 0.0, "tri": 0.0, "sd": 0.0}
+        gparts, gcos = None, []
         for imgs, labels, _ in train_loader:
             imgs, labels = imgs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
             for g in optim.param_groups:
@@ -265,8 +296,11 @@ def main():
                     l_id_s = F.cross_entropy(logits_s.float(), labels, label_smoothing=args.label_smooth)
                     l_tri_s = batch_hard_triplet(feat_s, labels, args.margin)
                     # the reduced-token embedding is pulled onto the (detached) full-token embedding
-                    l_sd = (1 - F.cosine_similarity(bn_s.float(), bn.detach().float(), dim=1)).mean()
-                    loss = loss + l_id_s + l_tri_s + args.sd_weight * l_sd
+                    tgt = bn.detach() if args.sd_stopgrad else bn
+                    l_sd = (1 - F.cosine_similarity(bn_s.float(), tgt.float(), dim=1)).mean()
+                    if args.grad_cos_every and step % args.grad_cos_every == 0:
+                        gparts = {"full": l_id + l_tri, "cheap": l_id_s + l_tri_s, "align": l_sd}
+                    loss = loss + args.sd_cheap_sup * (l_id_s + l_tri_s) + args.sd_weight * l_sd
                     if args.sd_margin:
                         es, ef = F.normalize(bn_s.float(), dim=1), F.normalize(bn.detach().float(), dim=1)
                         eye = torch.eye(len(es), dtype=torch.bool, device=es.device)
@@ -282,6 +316,9 @@ def main():
                         es, ef = F.normalize(bn_s.float(), dim=1), F.normalize(bn.detach().float(), dim=1)
                         off = ~torch.eye(len(es), dtype=torch.bool, device=es.device)
                         loss = loss + args.sd_rel * (es @ ef.T - ef @ ef.T)[off].abs().mean()
+            if gparts is not None:
+                gcos.append(grad_cosines(model, gparts))
+                gparts = None
             optim.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(optim)
@@ -294,6 +331,8 @@ def main():
         train_seconds += time.perf_counter() - t0
         rec = {"epoch": epoch, "train_hours": train_seconds / 3600,
                **{k: v / steps_per_epoch for k, v in sums.items()}}
+        if gcos:
+            rec["grad"] = {k: float(np.mean([g[k] for g in gcos])) for k in gcos[0]}
         if device.type == "cuda":
             rec["peak_vram_gb"] = torch.cuda.max_memory_allocated() / 1e9
         msg = (f"epoch {epoch:3d}/{args.epochs} loss {rec['loss']:.3f} id {rec['id']:.3f} tri {rec['tri']:.3f} "
