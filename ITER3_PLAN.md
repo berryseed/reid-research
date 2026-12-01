@@ -133,3 +133,29 @@ mean GPU-hours, that is stated next to every comparison.
 - **G5 (exploratory, no prediction).** Market-trained models evaluated directly on CONFIRM without retraining:
   does the ranking of baseline, multi-resolution and `sp_mixed` survive the domain shift?
 - No prediction for full-cost mAP; reported as observed.
+
+## Amendment A2 (2026-12-01, before any ablation result): factorising sp_mixed's lead over multi-resolution
+
+**Observation that motivated it (exploratory, existing checkpoints; `runs3/decomp_test_existing.json`,
+`iter3_decomp.py`).** Against equal-time multi-resolution augmentation, `sp_mixed` leads by a similar amount in
+symmetric retrieval (both sides cheap: +0.96 at 192x96, +0.90 at 128x64), asymmetric retrieval (+1.09, +1.06) and
+full-to-full (+1.26), and both have the same compatibility gap at 128x64 (sym − asym: −2.31 vs −2.16). So the lead
+is better representations at every budget, not better compatibility. Against the plain baseline the gain is
+compatibility (baseline 128x64: 53.05 symmetric, 60.13 asymmetric).
+
+**Confounds in that comparison.** Multi-resolution augmentation draws full resolution in 1 step of 5 and never
+trains with merging; `sp_mixed` makes a full pass every step and a cheap pass from a resolution/merging mixture,
+on the same images, with alignment.
+
+**New control `bm236` (3 seeds, Market-1501, 236 epochs, `--train-budget-mixed`):** one pass per step whose budget
+follows `sp_mixed`'s distribution exactly (full with p = 1/2, else resolution or merging with p = 1/2 each), on
+independent steps (unpaired), no alignment. Telescoping factorisation of `sp_mixed − mres236`:
+1. budget distribution = `bm236 − mres236`;
+2. pairing (same image at full and cheap budget in one step, both supervised) = `i3_nosd − bm236`;
+3. alignment = `sp_mixed − i3_nosd`.
+Each term gets its hierarchical-bootstrap interval, at full, 192x96, 128x64 and merging, symmetric and asymmetric.
+
+**Predictions.** Q1: `bm236 > mres236` under merging (it trains merging) and at full (more full-resolution steps).
+Q2 (two-sided, no direction predicted): pairing term at 128x64 asymmetric. Q3: as in P1, alignment term > 0 at
+128x64. Training GPU-hours of `bm236` are measured; ToMe merging changes step time, so the equal-time property is
+checked, not assumed.

@@ -73,6 +73,10 @@ def get_args():
                    help="iteration 3 diagnostic: every N steps, log cosines between the backbone gradients of the "
                         "full-pass loss, the cheap-pass loss and the alignment loss (0 = off; costs 3 extra backward "
                         "passes on those steps, training itself is unchanged)")
+    p.add_argument("--train-budget-mixed", action="store_true",
+                   help="iteration 3 control: single pass per step whose budget follows sp_mixed's distribution "
+                        "(full with p = 1/2, otherwise sp_mixed's cheap mixture: resolution or ToMe merging, "
+                        "1/2 each), unpaired and without alignment")
     p.add_argument("--train-res-random", action="store_true",
                    help="iteration 2 baseline: single pass per step at a random input size (full or one of the "
                         "cheap resolutions, uniform); no second pass, no alignment loss")
@@ -216,10 +220,10 @@ def main():
         ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         for k in ("model", "lr", "epochs", "P", "K", "seed", "sd_mode", "train_mode", "id_fraction",
                   "sd_weight", "sd_bn", "sd_keep", "train_keep", "teacher", "id_subset", "exits", "exit_align",
-                  "train_res_random", "sd_rel", "sd_margin", "sd_cheap_sup", "sd_stopgrad"):
+                  "train_res_random", "sd_rel", "sd_margin", "sd_cheap_sup", "sd_stopgrad", "train_budget_mixed"):
             # flags added after a checkpoint was written are absent from it: treat absent as the flag's default
             late = {"id_subset": None, "exits": "", "exit_align": 1.0, "train_res_random": False, "sd_rel": 0.0,
-                    "sd_margin": 0.0, "sd_cheap_sup": 1.0, "sd_stopgrad": 1}
+                    "sd_margin": 0.0, "sd_cheap_sup": 1.0, "sd_stopgrad": 1, "train_budget_mixed": False}
             if ck["args"].get(k, late.get(k)) != vars(args).get(k):
                 raise ValueError(f"--{k} differs from the checkpoint ({ck['args'].get(k)} vs {vars(args).get(k)})")
         model.load_state_dict(ck["model"])
@@ -265,10 +269,16 @@ def main():
                     loss = l_sd
                 else:
                     hw_main = random.choice((None,) + SD_RES) if args.train_res_random else None
+                    mode_main = args.train_mode
+                    if args.train_budget_mixed and random.random() >= 0.5:      # cheap step (else full)
+                        if random.random() < 0.5:
+                            hw_main = random.choice(SD_RES)
+                        else:
+                            mode_main, model.tome_r = "merge_r", random.choice(SD_RS)
                     if exit_blocks:
                         feat, bn, logits, ex = model(imgs, args.train_mode, args.train_keep, hw_main, exits=True)
                     else:
-                        feat, bn, logits = model(imgs, args.train_mode, args.train_keep, hw_main)
+                        feat, bn, logits = model(imgs, mode_main, args.train_keep, hw_main)
                     l_id = F.cross_entropy(logits.float(), labels, label_smoothing=args.label_smooth)
                     l_tri = batch_hard_triplet(feat, labels, args.margin)
                     loss = l_id + l_tri

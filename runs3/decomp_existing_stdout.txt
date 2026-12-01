@@ -1,0 +1,22 @@
+base_s0 256x128: sym 83.89 asym 83.89 192x96: sym 79.61 asym 80.97 128x64: sym 55.51 asym 59.79 m11: sym 68.83 asym 75.83
+base_s1 256x128: sym 84.71 asym 84.71 192x96: sym 80.13 asym 81.57 128x64: sym 45.79 asym 57.64 m11: sym 72.17 asym 77.98
+base_s2 256x128: sym 84.75 asym 84.75 192x96: sym 80.54 asym 81.61 128x64: sym 57.86 asym 62.98 m11: sym 73.60 asym 78.48
+base_e216_s0 256x128: sym 85.28 asym 85.28 192x96: sym 80.84 asym 82.27 128x64: sym 43.87 asym 55.56 m11: sym 73.58 asym 78.84
+base_e216_s1 256x128: sym 85.00 asym 85.00 192x96: sym 80.69 asym 81.99 128x64: sym 49.04 asym 56.74 m11: sym 74.31 asym 79.06
+base_e216_s2 256x128: sym 85.05 asym 85.05 192x96: sym 80.92 asym 81.92 128x64: sym 51.30 asym 60.08 m11: sym 74.24 asym 79.00
+sp_mixed_s0 256x128: sym 83.77 asym 83.77 192x96: sym 83.24 asym 83.46 128x64: sym 78.90 asym 81.25 m11: sym 80.55 asym 82.10
+sp_mixed_s1 256x128: sym 84.03 asym 84.03 192x96: sym 83.34 asym 83.61 128x64: sym 79.36 asym 81.57 m11: sym 81.32 asym 82.63
+sp_mixed_s2 256x128: sym 84.04 asym 84.04 192x96: sym 83.59 asym 83.74 128x64: sym 79.29 asym 81.67 m11: sym 80.88 asym 82.36
+sp_lowres_s0 256x128: sym 82.83 asym 82.83 192x96: sym 82.50 asym 82.66 128x64: sym 78.84 asym 80.73 m11: sym 76.96 asym 79.60
+sp_lowres_s1 256x128: sym 83.33 asym 83.33 192x96: sym 82.85 asym 83.01 128x64: sym 79.02 asym 81.08 m11: sym 77.10 asym 79.98
+sp_lowres_s2 256x128: sym 83.10 asym 83.10 192x96: sym 82.70 asym 82.88 128x64: sym 79.07 asym 81.08 m11: sym 76.16 asym 79.21
+sp_merge_r_s0 256x128: sym 84.19 asym 84.19 192x96: sym 81.77 asym 82.64 128x64: sym 67.69 asym 72.88 m11: sym 81.63 asym 82.83
+sp_merge_r_s1 256x128: sym 84.32 asym 84.32 192x96: sym 81.74 asym 82.79 128x64: sym 67.73 asym 72.78 m11: sym 81.47 asym 82.85
+sp_merge_r_s2 256x128: sym 84.30 asym 84.30 192x96: sym 81.75 asym 82.60 128x64: sym 68.30 asym 73.48 m11: sym 81.76 asym 83.04
+fg_mixed_s0 256x128: sym 83.96 asym 83.96 192x96: sym 82.69 asym 83.27 128x64: sym 76.11 asym 79.94 m11: sym 78.24 asym 81.15
+fg_mixed_s1 256x128: sym 84.86 asym 84.86 192x96: sym 83.66 asym 84.22 128x64: sym 77.57 asym 81.24 m11: sym 79.69 asym 82.18
+fg_mixed_s2 256x128: sym 84.80 asym 84.80 192x96: sym 83.70 asym 84.13 128x64: sym 77.60 asym 81.14 m11: sym 79.66 asym 82.11
+final_mres236_s0 256x128: sym 82.91 asym 82.91 192x96: sym 82.58 asym 82.74 128x64: sym 78.24 asym 80.54 m11: sym 75.89 asym 78.77
+final_mres236_s1 256x128: sym 82.47 asym 82.47 192x96: sym 82.31 asym 82.33 128x64: sym 78.34 asym 80.36 m11: sym 77.30 asym 79.35
+final_mres236_s2 256x128: sym 82.69 asym 82.69 192x96: sym 82.40 asym 82.46 128x64: sym 78.26 asym 80.43 m11: sym 76.04 asym 78.81
+saved runs3/decomp_test_existing.json
