@@ -159,3 +159,24 @@ Each term gets its hierarchical-bootstrap interval, at full, 192x96, 128x64 and 
 Q2 (two-sided, no direction predicted): pairing term at 128x64 asymmetric. Q3: as in P1, alignment term > 0 at
 128x64. Training GPU-hours of `bm236` are measured; ToMe merging changes step time, so the equal-time property is
 checked, not assumed.
+
+## Amendment A3 (2026-12-01, before the user has the data): MSMT17 as the real-world confirmation
+
+The user is requesting MSMT17 under its release agreement (academic use only, no redistribution, no images in
+publications; results may be reported). When the data arrives: `make_msmt17_market.py` (asserts the standard
+protocol: 32,621 training images of 1,041 identities, 11,659 queries, 82,161 gallery images); `iter2_embed.py`
+needs a streaming mode first (its in-RAM image cache would need about 18 GB for the MSMT17 test set).
+
+**Runs (fixed now; 3 seeds each; recipes exactly as on Market-1501 and RandPerson; no test evaluation during
+training; the test split evaluated once per configuration):** `ms_base` (120 epochs), `ms_mres236` (236 epochs,
+equal-time multi-resolution), `ms_sp` (`sp_mixed`, 120 epochs). Estimated 1.0-1.2 GPU-h per run (about 2.5x
+Market-1501). No hyperparameter is tuned on MSMT17.
+
+**Hypotheses** (same definitions and statistics as G1-G4 in amendment A1, on the MSMT17 test split):
+- **M-G1** `ms_sp` beats `ms_mres236` at 128x64 and under merging.
+- **M-G2** `ms_sp`'s full-minus-128x64 gap exceeds its Market-1501 gap (2.45 mAP).
+- **M-G3** AP-loss concentration (worst 10 % share at 128x64) is higher for `ms_sp` than `ms_base`.
+- **M-G4** CALM top-1-consistency calibration (delta 0.05) needs fewer GFLOPs for `ms_sp` than for `ms_base`;
+  calibration/evaluation split by query identity (`iter3_calib.py` and the iteration-2 adaptive procedure).
+- **Exploratory:** Market-1501-trained models evaluated on MSMT17 without retraining; ablation results from
+  Section 2 are not rerun on MSMT17 unless a later dated amendment says so.

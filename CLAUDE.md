@@ -97,6 +97,8 @@ Log: `PROGRESS_LOG.md` session 9; reasoning: `RESEARCH_LOG.md` Part 15. Iteratio
   Market-layout roots `C:/Users/user/data/RandPerson-reid/{dev,confirm,calconf}` (hard links;
   `make_randperson_split.py`, `runs3/randperson_split.json`). MSMT17 needs the user's signed agreement; CUHK03's
   official pages are offline (mirrors not used); PRW's official Drive link needs a Google sign-in.
+  **MSMT17: the user is sending the signed agreement (2026-12-01).** When it arrives: `make_msmt17_market.py`,
+  add streaming to `iter2_embed.py`, then the runs pre-registered in amendment A3.
 - **Queues (sequential, GPU; resumable, skip finished work):**
   1. `bash run_iter6_ablate.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_ablate.txt 2>&1`
      (i3_sp_s0; i3_nosd, i3_alignonly, i3_nosg x 3 seeds; test npz in `runs3/test/`)

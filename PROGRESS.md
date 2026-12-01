@@ -12,7 +12,9 @@ _Last updated: 2026-11-22 (supervisor-review audit)._
   (`iter3_decomp.py`); RandPerson obtained (Apache-2.0) and split; calibrated fixed vs adaptive policies
   (`iter3_calib.py`); literature: MutualNet, FixRes, BCT, iQPP read (CSD, PCGrad blocked).
 - Running: ablation queue (Market), then RandPerson queue, then matched-budget control.
-- Needs the user: MSMT17 agreement, CUHK03 request, PRW download (sign-in).
+- MSMT17: the user is sending the signed agreement (2026-12-01); converter `make_msmt17_market.py` written
+  (untested until the data arrives), runs pre-registered (amendment A3). Still needs the user: PRW download
+  (Google sign-in); CUHK03 official pages offline.
 
 ## 2026-11-30 (resumed): H7 tested; predictor data question answered
 - H7 finals `final_spex_s0..2` finished (0.54/0.50/0.50 GPU-h) and tested once. H7 only partly supported:

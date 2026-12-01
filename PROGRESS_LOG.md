@@ -812,3 +812,5 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   (1906.06423): apparent object size + pooled activation statistics. BCT (2003.11942): frozen old classifier
   "influence loss"; L2 regression not compatible. iQPP (2302.10126): best image QPP Pearson about 0.3-0.8, "still
   open". CSD and PCGrad not read (fetch refused). curl of arXiv PDFs refused by the permission system.
+- 2026-12-01: user is sending the MSMT17 agreement. Wrote make_msmt17_market.py (untested; asserts 32,621 / 11,659
+  / 82,161 and 1,041 ids); ITER3_PLAN.md amendment A3 (ms_base, ms_mres236, ms_sp x 3 seeds; M-G1..M-G4).
