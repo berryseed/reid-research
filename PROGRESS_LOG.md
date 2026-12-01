@@ -788,3 +788,27 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   `iter2_summary.py ... --out runs2/summary_test_final3.md`: spmarg CALM delta 0.05 1.61 GFLOPs (sp_mixed 0.80),
   worst-10 % loss share 63.8 %, oracle cascade +1.31, top-1 AUROC 0.65.
 - Machine idle; all iteration-2 experiments complete.
+
+## Session 9 (2026-12-01): iteration 3 start
+- Commits: c3ae7c7 (pre-registration, flags), 3cf8e09 (RandPerson protocol, A1), c961de9 (decomposition, A2).
+- Smoke tests (1 epoch, seed 0, mixed): old code loss 15.137 and 15.167 (two runs), new defaults 15.150, with
+  grad logging 15.102: equal up to GPU nondeterminism. `--sd-cheap-sup 0` 7.805; `--sd-stopgrad 0` 15.067;
+  `--train-budget-mixed` 7.857; RandPerson dev root 15.668 (800 ids, 13,239 images, 206 steps/epoch).
+- RandPerson: `randperson_subset.tar.gz` 1,449,114,372 B, SHA-256 9f2fdd84...c73d00, 132,145 images, 8,000 ids,
+  19 scene-cameras; crop height p5/p50/p95 87/178/510 (3,000-image sample). Split: dev 2,000 q / 14,470 g;
+  confirm 2,000 / 14,577; calconf 4,000 / 29,029; train 13,239. 62,738 images decoded without error.
+- `iter3_stats.py` check vs iteration 2: mres236 vs sp_mixed -1.05..-1.26 (intervals about +-0.45), m11 -3.38;
+  spmarg +0.15 at 128x64 [-0.36, +0.66], full +0.46 [-0.02, +0.93]: detectable difference about 0.5 mAP.
+- `iter3_decomp.py` (Market test, 3 seeds; full->full | 128x64 sym/asym | m11 sym/asym): base 84.45 | 53.05/60.13 |
+  71.53/77.43; base_e216 85.11 | 48.07/57.46 | 74.04/78.97; sp_mixed 83.95 | 79.18/81.50 | 80.92/82.37; sp_lowres
+  83.09 | 78.98/80.96 | 76.74/79.60; sp_merge_r 84.27 | 67.91/73.04 | 81.62/82.91; fg_mixed (own full) 84.54 |
+  77.09/80.77 | 79.19/81.81; final_mres236 82.69 | 78.28/80.44 | 76.41/78.98. Effective rank full: sp 120,
+  mres236 165, base 150.
+- `iter3_calib.py` (`runs3/calib_market_fixed_vs_adaptive.md`): sp_mixed delta 0.05 fixed 1.03 G / 82.70 vs adaptive
+  0.85 G / 81.82; delta 0.02 fixed 2.83 / 83.90 vs adaptive 1.67 / 83.22; all violation rates <= 5 %.
+- i3_sp_s0: 0.47 GPU-h; cos(full, cheap) gradients 0.65 (ep 1), 0.76, 0.88, 0.85, 0.95, 0.59, 0.48 (ep 120).
+- Literature (web-fetch agents): MutualNet (1909.12978 HTML, partly verbatim): full net at 224 with labels, sub-nets
+  by KL inplace distillation only; MobileNet v2 71.8 baseline / 72.0 multi-scale / 72.9 MutualNet. FixRes
+  (1906.06423): apparent object size + pooled activation statistics. BCT (2003.11942): frozen old classifier
+  "influence loss"; L2 regression not compatible. iQPP (2302.10126): best image QPP Pearson about 0.3-0.8, "still
+  open". CSD and PCGrad not read (fetch refused). curl of arXiv PDFs refused by the permission system.

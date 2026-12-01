@@ -6,6 +6,14 @@ All numbers are Market-1501, ViT-S/16 (ImageNet-21k->1k augreg weights), 256x128
 
 _Last updated: 2026-11-22 (supervisor-review audit)._
 
+## ITERATION 3 (started 2026-12-01). Plan: `ITER3_PLAN.md`. State and resume commands: `CLAUDE.md`.
+- Done: pre-registration (Sections 0-5, amendments A1, A2); ablation flags and gradient logging in `train.py`;
+  hierarchical bootstrap (`iter3_stats.py`); symmetric/asymmetric decomposition of 21 checkpoints
+  (`iter3_decomp.py`); RandPerson obtained (Apache-2.0) and split; calibrated fixed vs adaptive policies
+  (`iter3_calib.py`); literature: MutualNet, FixRes, BCT, iQPP read (CSD, PCGrad blocked).
+- Running: ablation queue (Market), then RandPerson queue, then matched-budget control.
+- Needs the user: MSMT17 agreement, CUHK03 request, PRW download (sign-in).
+
 ## 2026-11-30 (resumed): H7 tested; predictor data question answered
 - H7 finals `final_spex_s0..2` finished (0.54/0.50/0.50 GPU-h) and tested once. H7 only partly supported:
   exit 10 is 15 % faster on GPU batch 1 for -1.09 mAP, but exits cost 0.78 mAP at full depth and 0.9-2.0 at

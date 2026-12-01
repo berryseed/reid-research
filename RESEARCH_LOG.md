@@ -927,3 +927,34 @@ gain was +0.15, a tie, and the term doubled the cost of CALM calibration. The li
 a PK batch of 64 images the hardest impostor is rarely the gallery's hardest impostor, so the in-batch margin is a
 weak proxy for the ranking that mAP measures. A memory bank of gallery-like negatives would be the next design, not
 attempted here. The general lesson stands: a one-seed validation gain of about 0.3 is noise in this protocol.
+
+# Part 15. Iteration 3: what sp_mixed actually improves (2026-12-01)
+
+**Protocol first.** Iteration 2's validation split was too easy (mAP 93) to resolve sub-1-mAP choices. Since the
+Market-1501 test split has been looked at many times, it is honest to call all of Market-1501 development data and
+move confirmation to a dataset nobody has looked at. Uncertainty now comes from a hierarchical bootstrap: seeds
+are resampled, then whole identities, because the several queries of one person are not independent evidence.
+With three seeds it resolves differences of about 0.5 mAP on Market-1501.
+
+**Symmetric versus asymmetric retrieval separates two explanations.** If a cheap query works well against the
+full gallery, either the cheap embedding is good in itself (discrimination), or it lands where the full embedding
+of the same person lands (compatibility). Matching cheap queries against a cheap gallery needs no compatibility,
+so comparing the two settings tells them apart. Result: against the plain baseline, `sp_mixed` wins through
+compatibility (the baseline's 128x64 embeddings reach only 53 mAP among themselves). Against multi-resolution
+augmentation, which already makes embeddings compatible, `sp_mixed` wins by about one point everywhere, even
+full-to-full. That is a better representation, not a better bridge between budgets.
+
+**The literature already knew the second effect.** MutualNet trains one network at several widths and
+resolutions per step, the full configuration with labels and the others by distillation from it, and reports that
+the full network then beats both ordinary and multi-scale training. Our two-pass training is the same mechanism
+applied to retrieval embeddings with resolution and token merging. One difference stands out: MutualNet gives the
+small configurations no labels, `sp_mixed` does, and `sp_mixed`'s full network ends below the ordinary baseline.
+The alignment-only ablation tests whether that choice is the cause.
+
+**Gradient conflict is not the problem.** The gradients of the full pass and the cheap pass point the same way
+for the whole run (cosine 0.5-0.95), so methods that project away conflicting gradients have nothing to act on.
+
+**Adaptivity has a niche after all.** Calibrated with CALM's machinery, a cascade guarantees "at most 5 % of
+queries change their top match" with 17 % less compute than the cheapest certified fixed budget, and with 41 %
+less at 2 %. But it buys that consistency with slightly lower mAP per GFLOP. Consistency and accuracy are
+different objectives, and per-query adaptivity serves the first, not the second.

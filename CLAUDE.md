@@ -87,6 +87,33 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 - To pause the project safely: STOP-file the running run (or let it finish), wait for the process to exit,
   commit/push metrics, confirm no python.exe from `.venv` is running.
 
+## ITERATION 3 STATE (started 2026-12-01) — READ FIRST
+Plan and pre-registration: `ITER3_PLAN.md` (Sections 0-5, amendments A1, A2; append dated amendments, never edit).
+Log: `PROGRESS_LOG.md` session 9; reasoning: `RESEARCH_LOG.md` Part 15. Iteration 2 state (below) is historical.
+- **Protocol change:** Market-1501 (all splits) is now development; the iteration-2 VAL split is retired for design
+  decisions. Confirmation = RandPerson CONFIRM split (and MSMT17/CUHK03/PRW if the user obtains them).
+  Statistics: `iter3_stats.py` (hierarchical bootstrap over seeds, then query identities, 95 % interval).
+- **Second dataset:** RandPerson subset (Apache-2.0) at `C:/Users/user/data/randperson/` (archive + SHA-256) and
+  Market-layout roots `C:/Users/user/data/RandPerson-reid/{dev,confirm,calconf}` (hard links;
+  `make_randperson_split.py`, `runs3/randperson_split.json`). MSMT17 needs the user's signed agreement; CUHK03's
+  official pages are offline (mirrors not used); PRW's official Drive link needs a Google sign-in.
+- **Queues (sequential, GPU; resumable, skip finished work):**
+  1. `bash run_iter6_ablate.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_ablate.txt 2>&1`
+     (i3_sp_s0; i3_nosd, i3_alignonly, i3_nosg x 3 seeds; test npz in `runs3/test/`)
+  2. `bash run_iter6_randperson.sh >> runs3/queue_randperson.txt 2>&1` (rp_sp, rp_mres236, rp_base x 3 seeds; DEV and
+     CONFIRM npz in `runs3/rp_test/`; then Market-trained models on CONFIRM)
+  3. `bash run_iter6_bm.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_bm.txt 2>&1` (bm236 x 3 seeds)
+  Pause a run: `touch runs3/<run>/STOP`; resume: rerun the queue command.
+- **Findings so far:** (1) vs equal-time multi-resolution, sp_mixed's lead is representation quality (similar
+  symmetric, asymmetric and full-to-full), not compatibility (`runs3/decomp_test_existing.json`); vs the plain
+  baseline it is compatibility. (2) MutualNet (ECCV 2020) already shows this effect for width + resolution in
+  classification: do not claim it as new. (3) Calibrated adaptive cascades meet a top-1 consistency guarantee with
+  17-41 % fewer GFLOPs than calibrated fixed budgets, but sit about 0.2 mAP below the fixed frontier
+  (`runs3/calib_market_fixed_vs_adaptive.md`). (4) Full/cheap identity gradients are positively aligned all run
+  (cos 0.5-0.95, i3_sp_s0): no gradient conflict to fix.
+- Fetching papers: the fetch tool intermittently refuses arxiv.org/CVF; downloading PDFs by curl was refused by the
+  permission system as a workaround. Do not retry that route; ask the user for PDFs instead.
+
 ## ITERATION 2 STATE (updated 2026-11-30, session 8) — READ FIRST
 Report: `REPORT_ITERATION2.md` (all sections final, including 7.2). Study note and pre-registered hypotheses:
 `ITER2_CALM_STUDY.md`. Log: `PROGRESS_LOG.md` sessions 7-8; reasoning: `RESEARCH_LOG.md` Parts 12-14.
