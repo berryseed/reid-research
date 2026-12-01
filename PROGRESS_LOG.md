@@ -814,3 +814,23 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   open". CSD and PCGrad not read (fetch refused). curl of arXiv PDFs refused by the permission system.
 - 2026-12-01: user is sending the MSMT17 agreement. Wrote make_msmt17_market.py (untested; asserts 32,621 / 11,659
   / 82,161 and 1,041 ids); ITER3_PLAN.md amendment A3 (ms_base, ms_mres236, ms_sp x 3 seeds; M-G1..M-G4).
+
+## Session 10 (2026-12-02): pause for PC shutdown
+- Ablation queue progress (runs3/queue_ablate.txt): finished and embedded i3_sp_s0, i3_nosd_s0..2,
+  i3_alignonly_s0..1, i3_nosg_s0..1 (train 0.42-0.47 h each). i3_alignonly_s2 started 00:15:49.
+- Pause: stopped the waiter shells for the RandPerson and bm236 queues first (so the ablation queue's exit could not
+  trigger them), then `touch runs3/i3_alignonly_s2/STOP`; train.py: "paused after epoch 11 (STOP file)", checkpoint
+  runs3/i3_alignonly_s2/ckpt.pth; queue printed "PAUSED i3_alignonly_s2" and exited. Verified: no python.exe, no
+  queue process, GPU only desktop apps (1.4 GB, 10 %).
+- Provisional seed means (mean of stored per-query AP, runs3/test/*.npz; asymmetric, full gallery):
+  | run | 256x128 | 192x96 | 128x64 | m11 |
+  | i3_alignonly_s0 | 84.90 | 84.45 | 81.67 | 82.73 |
+  | i3_alignonly_s1 | 84.75 | 84.25 | 81.46 | 82.68 |
+  | i3_nosd_s0 | 83.81 | 83.16 | 79.91 | 81.23 |
+  | i3_nosd_s1 | 83.79 | 83.14 | 79.79 | 81.11 |
+  | i3_nosd_s2 | 83.61 | 83.01 | 79.99 | 80.99 |
+  | i3_nosg_s0 | 82.18 | 81.95 | 80.16 | 80.57 |
+  | i3_nosg_s1 | 82.43 | 82.07 | 80.34 | 80.82 |
+  | i3_sp_s0 | 83.57 | 83.24 | 80.89 | 81.99 |
+  | sp_mixed_s0/s1/s2 (iter 1) | 83.77/84.03/84.04 | 83.46/83.61/83.74 | 81.25/81.57/81.67 | 82.11/82.65/82.36 |
+- Resume: one chained command in CLAUDE.md (ablate -> randperson -> bm), each script skips finished work.

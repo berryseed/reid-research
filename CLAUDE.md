@@ -87,32 +87,75 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 - To pause the project safely: STOP-file the running run (or let it finish), wait for the process to exit,
   commit/push metrics, confirm no python.exe from `.venv` is running.
 
-## ITERATION 3 STATE (started 2026-12-01) — READ FIRST
-Plan and pre-registration: `ITER3_PLAN.md` (Sections 0-5, amendments A1, A2; append dated amendments, never edit).
-Log: `PROGRESS_LOG.md` session 9; reasoning: `RESEARCH_LOG.md` Part 15. Iteration 2 state (below) is historical.
-- **Protocol change:** Market-1501 (all splits) is now development; the iteration-2 VAL split is retired for design
-  decisions. Confirmation = RandPerson CONFIRM split (and MSMT17/CUHK03/PRW if the user obtains them).
-  Statistics: `iter3_stats.py` (hierarchical bootstrap over seeds, then query identities, 95 % interval).
-- **Second dataset:** RandPerson subset (Apache-2.0) at `C:/Users/user/data/randperson/` (archive + SHA-256) and
-  Market-layout roots `C:/Users/user/data/RandPerson-reid/{dev,confirm,calconf}` (hard links;
-  `make_randperson_split.py`, `runs3/randperson_split.json`). MSMT17 needs the user's signed agreement; CUHK03's
-  official pages are offline (mirrors not used); PRW's official Drive link needs a Google sign-in.
-  **MSMT17: the user is sending the signed agreement (2026-12-01).** When it arrives: `make_msmt17_market.py`,
-  add streaming to `iter2_embed.py`, then the runs pre-registered in amendment A3.
-- **Queues (sequential, GPU; resumable, skip finished work):**
-  1. `bash run_iter6_ablate.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_ablate.txt 2>&1`
-     (i3_sp_s0; i3_nosd, i3_alignonly, i3_nosg x 3 seeds; test npz in `runs3/test/`)
-  2. `bash run_iter6_randperson.sh >> runs3/queue_randperson.txt 2>&1` (rp_sp, rp_mres236, rp_base x 3 seeds; DEV and
-     CONFIRM npz in `runs3/rp_test/`; then Market-trained models on CONFIRM)
-  3. `bash run_iter6_bm.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_bm.txt 2>&1` (bm236 x 3 seeds)
-  Pause a run: `touch runs3/<run>/STOP`; resume: rerun the queue command.
-- **Findings so far:** (1) vs equal-time multi-resolution, sp_mixed's lead is representation quality (similar
-  symmetric, asymmetric and full-to-full), not compatibility (`runs3/decomp_test_existing.json`); vs the plain
-  baseline it is compatibility. (2) MutualNet (ECCV 2020) already shows this effect for width + resolution in
-  classification: do not claim it as new. (3) Calibrated adaptive cascades meet a top-1 consistency guarantee with
-  17-41 % fewer GFLOPs than calibrated fixed budgets, but sit about 0.2 mAP below the fixed frontier
-  (`runs3/calib_market_fixed_vs_adaptive.md`). (4) Full/cheap identity gradients are positively aligned all run
-  (cos 0.5-0.95, i3_sp_s0): no gradient conflict to fix.
+## ITERATION 3 STATE (updated 2026-12-02 00:20, PAUSED for PC shutdown) — READ FIRST
+Plan and pre-registration: `ITER3_PLAN.md` (Sections 0-5, amendments A1-A3; append dated amendments, never edit).
+Log: `PROGRESS_LOG.md` sessions 9-10; reasoning: `RESEARCH_LOG.md` Parts 15-16. Iteration 2 state (below) is historical.
+
+### Pause state (verified 2026-12-02 00:20: no python.exe running, no queue/waiter shell, GPU idle)
+- **Completed (last.pth + runs3/test/<run>.npz, Market test embedded once):** i3_sp_s0; i3_nosd_s0, s1, s2;
+  i3_alignonly_s0, s1; i3_nosg_s0, s1. (8 of the 10 ablation runs; each 0.42-0.47 GPU-h.)
+- **Interrupted (resumable):** `runs3/i3_alignonly_s2` paused cleanly after **epoch 11/120** by the STOP file
+  (exit code 3, "PAUSED i3_alignonly_s2" in `runs3/queue_ablate.txt`). Checkpoint `runs3/i3_alignonly_s2/ckpt.pth`
+  (weights, optimiser, scheduler, AMP scaler, RNG, epoch). STOP file already consumed. Args: Market-1501, seed 2,
+  `--sd-mode mixed --sd-cheap-sup 0 --grad-cos-every 50 --no-test-eval`.
+- **Queued, never started (no folders exist):** i3_nosg_s2 (last ablation run); the whole RandPerson queue
+  (rp_sp, rp_mres236, rp_base x seeds 0-2, then G5 Market models on CONFIRM); the matched-budget control
+  bm236_s0..2. The two waiter shells that chained them were stopped before the pause.
+- **Not yet available:** MSMT17 data (user sending the signed agreement; then `make_msmt17_market.py` + streaming
+  in `iter2_embed.py` + amendment A3 runs).
+
+### Exact resume (one command, from the repo root in Bash; each script skips finished work, train.py resumes ckpt.pth)
+```
+cd /c/Users/user/reid-research && bash run_iter6_ablate.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_ablate.txt 2>&1 \
+ && bash run_iter6_randperson.sh >> runs3/queue_randperson.txt 2>&1 \
+ && bash run_iter6_bm.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_bm.txt 2>&1
+```
+Order and estimates (ESTIMATES from measured epoch times, not verified): i3_alignonly_s2 epochs 12-120 (~0.38 h)
++ embed, i3_nosg_s2 (~0.42 h) + embed; RandPerson 9 runs + DEV/CONFIRM embeddings + G5 (~3.5-4 h);
+bm236 x 3 (~1.2 h). Total about 6 GPU-hours. `&&` stops the chain if a queue pauses (exit 3).
+Pause again: `touch runs3/<running run>/STOP`, wait for "PAUSED" in the queue file, confirm no python.exe.
+First check on resume: `tail runs3/i3_alignonly_s2/stdout.txt` should continue at "epoch  12/120".
+
+### After the ablations finish (analysis to run; CPU only)
+- `iter3_stats.py --a runs2/iter1_test/sp_mixed_s{0,1,2}.npz --b runs3/test/i3_<abl>_s{0,1,2}.npz` for nosd,
+  alignonly, nosg (P1-P3, ITER3_PLAN.md Section 2); gradient cosines from `runs3/i3_*/log.json` (`rec["grad"]`, P4);
+  `iter3_decomp.py` on the new checkpoints (symmetric vs asymmetric).
+- If alignonly's lead holds with 3 seeds: pre-register amendment A4 (alignment-only cheap branch = MutualNet-style
+  `sp_align`) BEFORE any second-dataset run of it, then add it to the RandPerson and MSMT17 comparisons.
+
+### Provisional ablation results (Market test = development data; seed means, asymmetric mAP; NOT bootstrap-tested)
+| model (seeds) | full 256x128 | 192x96 | 128x64 | merge r=11 |
+| --- | --- | --- | --- | --- |
+| sp_mixed (3, iteration 1) | 83.95 | 83.60 | 81.50 | 82.37 |
+| i3_sp_s0 (1, rerun, new code) | 83.57 | 83.24 | 80.89 | 81.99 |
+| i3_alignonly (2: cheap pass without labels) | 84.83 | 84.35 | 81.57 | 82.71 |
+| i3_nosd (3: no alignment loss) | 83.74 | 83.10 | 79.90 | 81.11 |
+| i3_nosg (2: no stop-gradient) | 82.31 | 82.01 | 80.25 | 80.70 |
+Provisional reading: P1 supported (alignment drives the cheap budgets, -1.6 at 128x64); P2 first clause supported
+(cheap-pass labels cause the full-budget deficit, +0.9 without them) and second clause not (no loss at 128x64);
+P3 supported (stop-gradient matters at every budget). i3_sp_s0 reproduces sp_mixed_s0 within 0.2-0.4.
+
+### Protocol and data (unchanged)
+- Market-1501 (all splits) is development; the iteration-2 VAL split is retired for design decisions.
+  Confirmation = RandPerson CONFIRM split (and MSMT17 when it arrives). Statistics: `iter3_stats.py`
+  (hierarchical bootstrap over seeds, then query identities, 95 % interval; resolves about 0.5 mAP on Market).
+- RandPerson subset (Apache-2.0) at `C:/Users/user/data/randperson/` (archive + SHA-256) and Market-layout roots
+  `C:/Users/user/data/RandPerson-reid/{dev,confirm,calconf}` (hard links; `make_randperson_split.py`,
+  `runs3/randperson_split.json`). CUHK03's official pages are offline (mirrors not used); PRW needs a Google sign-in.
+- **MSMT17: the user is sending the signed agreement.** Terms: academic use, no redistribution, no MSMT17 images in
+  any publication. When it arrives: put the archive in `C:/Users/user/data/dl/`, extract to its own folder,
+  `python -I make_msmt17_market.py --src <folder> --out C:/Users/user/data/MSMT17-market`, add streaming to
+  `iter2_embed.py` (all test images in RAM would need ~18 GB), then the runs pre-registered in amendment A3.
+
+### Findings so far
+(1) vs equal-time multi-resolution, sp_mixed's lead is representation quality (similar symmetric, asymmetric and
+full-to-full), not compatibility (`runs3/decomp_test_existing.json`); vs the plain baseline it is compatibility.
+(2) MutualNet (ECCV 2020) already shows this effect for width + resolution in classification: do not claim it as new.
+(3) Calibrated adaptive cascades meet a top-1 consistency guarantee with 17-41 % fewer GFLOPs than calibrated fixed
+budgets, but sit about 0.2 mAP below the fixed frontier (`runs3/calib_market_fixed_vs_adaptive.md`).
+(4) Full/cheap identity gradients are positively aligned all run (cos 0.5-0.95, i3_sp_s0): no gradient conflict.
+(5) Provisional (above): the cheap pass's identity labels cause the full-budget deficit; alignment and stop-gradient
+are both necessary.
 - Fetching papers: the fetch tool intermittently refuses arxiv.org/CVF; downloading PDFs by curl was refused by the
   permission system as a workaround. Do not retry that route; ask the user for PDFs instead.
 

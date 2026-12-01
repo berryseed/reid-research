@@ -958,3 +958,28 @@ for the whole run (cosine 0.5-0.95), so methods that project away conflicting gr
 queries change their top match" with 17 % less compute than the cheapest certified fixed budget, and with 41 %
 less at 2 %. But it buys that consistency with slightly lower mAP per GFLOP. Consistency and accuracy are
 different objectives, and per-query adaptivity serves the first, not the second.
+
+# Part 16. Iteration 3 ablations, first look (2026-12-02, provisional)
+
+**What was removed and why.** `sp_mixed` has three ingredients besides the two passes: identity labels on the cheap
+pass, an alignment loss pulling the cheap embedding toward the full one, and a stop-gradient so the full embedding is
+not pulled toward the cheap one. Each ablation removes exactly one and keeps everything else (same 120 epochs, same
+cheap-budget distribution), so a difference can be attributed to that ingredient alone.
+
+**Alignment is what makes cheap queries work.** Without it, a 128x64 query loses 1.6 mAP and merged queries 1.3,
+while full queries barely change. The cheap pass's own identity loss is not enough to keep cheap embeddings where the
+full ones are; the explicit pull is.
+
+**The cheap pass's labels are what cost full accuracy.** Without them (alignment only, as in MutualNet), the full
+model reaches 84.83 mAP, about 0.9 above `sp_mixed` and roughly level with the plain baseline, and the cheap budgets
+lose nothing (81.57 vs 81.50 at 128x64). Iteration 1 conjectured that the cheap pass's identity gradients degrade the
+full model; this is the first direct evidence. It also matches MutualNet's design choice (labels only for the full
+network), which we had deviated from.
+
+**Stop-gradient protects both ends.** Letting the alignment gradient reach the full embedding costs 1.6 at full and
+about 1.2-1.7 at cheap budgets: the full embedding is dragged toward the cheap one, and the target the cheap one
+chases gets worse.
+
+**Caveats.** Two of the three groups have only two seeds; nothing has been bootstrap-tested; all of it is on the
+Market-1501 test split, which is development data in this iteration. The alignment-only variant becomes a candidate
+improvement only after a pre-registered confirmation on RandPerson (and MSMT17 when available).

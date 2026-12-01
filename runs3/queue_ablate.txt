@@ -1,0 +1,26 @@
+=== train i3_sp_s0 Tue Dec  1 20:38:53 BST 2026
+done. train time 0.47 h, checkpoint: runs3/i3_sp_s0\last.pth
+saved runs3/test/i3_sp_s0.npz
+=== train i3_nosd_s0 Tue Dec  1 21:08:24 BST 2026
+done. train time 0.44 h, checkpoint: runs3/i3_nosd_s0\last.pth
+saved runs3/test/i3_nosd_s0.npz
+=== train i3_alignonly_s0 Tue Dec  1 21:35:52 BST 2026
+done. train time 0.44 h, checkpoint: runs3/i3_alignonly_s0\last.pth
+saved runs3/test/i3_alignonly_s0.npz
+=== train i3_nosg_s0 Tue Dec  1 22:03:27 BST 2026
+done. train time 0.42 h, checkpoint: runs3/i3_nosg_s0\last.pth
+saved runs3/test/i3_nosg_s0.npz
+=== train i3_nosd_s1 Tue Dec  1 22:29:55 BST 2026
+done. train time 0.43 h, checkpoint: runs3/i3_nosd_s1\last.pth
+saved runs3/test/i3_nosd_s1.npz
+=== train i3_alignonly_s1 Tue Dec  1 22:56:37 BST 2026
+done. train time 0.42 h, checkpoint: runs3/i3_alignonly_s1\last.pth
+saved runs3/test/i3_alignonly_s1.npz
+=== train i3_nosg_s1 Tue Dec  1 23:22:52 BST 2026
+done. train time 0.42 h, checkpoint: runs3/i3_nosg_s1\last.pth
+saved runs3/test/i3_nosg_s1.npz
+=== train i3_nosd_s2 Tue Dec  1 23:49:20 BST 2026
+done. train time 0.42 h, checkpoint: runs3/i3_nosd_s2\last.pth
+saved runs3/test/i3_nosd_s2.npz
+=== train i3_alignonly_s2 Wed Dec  2 00:15:49 BST 2026
+PAUSED i3_alignonly_s2

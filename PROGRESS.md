@@ -11,7 +11,13 @@ _Last updated: 2026-11-22 (supervisor-review audit)._
   hierarchical bootstrap (`iter3_stats.py`); symmetric/asymmetric decomposition of 21 checkpoints
   (`iter3_decomp.py`); RandPerson obtained (Apache-2.0) and split; calibrated fixed vs adaptive policies
   (`iter3_calib.py`); literature: MutualNet, FixRes, BCT, iQPP read (CSD, PCGrad blocked).
-- Running: ablation queue (Market), then RandPerson queue, then matched-budget control.
+- **PAUSED 2026-12-02 00:20 for PC shutdown** (exact state and resume command: CLAUDE.md "ITERATION 3 STATE").
+  - Completed: ablation runs i3_sp_s0, i3_nosd_s0-2, i3_alignonly_s0-1, i3_nosg_s0-1 (trained + test-embedded).
+  - Interrupted: i3_alignonly_s2 at epoch 11/120 (`runs3/i3_alignonly_s2/ckpt.pth`, resumable).
+  - Queued, not started: i3_nosg_s2; RandPerson queue (9 runs + G5); bm236 x 3. About 6 GPU-hours (estimate).
+  - Provisional (2-3 seeds, not bootstrap-tested): dropping the cheap pass's labels raises full mAP to 84.83
+    (+0.9 vs sp_mixed) with no loss at 128x64 (81.57 vs 81.50); dropping alignment costs 1.6 at 128x64; dropping
+    stop-gradient costs 1.2-1.7 everywhere. Candidate improvement: alignment-only cheap branch (MutualNet-style).
 - MSMT17: the user is sending the signed agreement (2026-12-01); converter `make_msmt17_market.py` written
   (untested until the data arrives), runs pre-registered (amendment A3). Still needs the user: PRW download
   (Google sign-in); CUHK03 official pages offline.
