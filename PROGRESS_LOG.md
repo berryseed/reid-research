@@ -834,3 +834,24 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   | i3_sp_s0 | 83.57 | 83.24 | 80.89 | 81.99 |
   | sp_mixed_s0/s1/s2 (iter 1) | 83.77/84.03/84.04 | 83.46/83.61/83.74 | 81.25/81.57/81.67 | 82.11/82.65/82.36 |
 - Resume: one chained command in CLAUDE.md (ablate -> randperson -> bm), each script skips finished work.
+
+## Session 11 (2026-12-05): resume, P4, A4 decision
+- 04:15 chain resumed: `bash run_iter6_ablate.sh ... && bash run_iter6_randperson.sh ... && bash run_iter6_bm.sh ...`
+  (background). i3_alignonly_s2 "resumed from ckpt.pth: epoch 11 done, step 2222"; finished 0.37 h.
+- P4 (`runs3/i3_*/log.json`, rec["grad"]): cos(full, cheap) +0.24..+0.89 (no fall, no conflict); cos(full, align)
+  0.00 +- 0.05; norm_cheap / norm_full per 20-epoch block 1.2-1.6 early, 1.4-2.1 late (all runs, incl. those where the
+  cheap loss has weight 0).
+- A4 appended and pushed (b9285c0) before i3_alignonly_s2 finished.
+- Tools (commit after b9285c0): iter3_rp_analysis.py (Market check: gap 2.45, worst-10 % share 60.5 %; average-rank
+  Spearman = brute force; NaN for constant heights), iter3_calib.py --fixed-split (Market fake 50/50 split: fixed
+  1.12 G / adaptive 0.78 G at delta 0.05), iter3_embed_stream.py (Market sp_mixed_s0 vs runs2/iter1_test: resolution
+  budgets bit-identical; m11 82.105 vs 82.112, ToMe nondeterminism; 40 s; ran next to training for ~1 min).
+- Bootstrap (iter3_stats.py, 10,000 reps; B - A [95 % interval]):
+  | B vs A | 256x128 | 224x112 | 192x96 | 160x80 | 128x64 | m11 |
+  | alignonly vs sp_mixed | +0.80 [+0.39,+1.19] | +0.70 [+0.28,+1.12] | +0.66 [+0.24,+1.06] | +0.47 [+0.04,+0.88] | -0.03 [-0.52,+0.44] | +0.23 [-0.27,+0.71] |
+  | nosd vs sp_mixed | -0.21 [-0.58,+0.16] | -0.34 [-0.71,+0.02] | -0.50 [-0.86,-0.14] | -0.76 [-1.16,-0.36] | -1.60 [-2.04,-1.17] | -1.27 [-1.75,-0.80] |
+  | alignonly vs base | +0.29 [-0.25,+0.91] | +0.94 | +2.88 | +7.67 | +21.33 | +5.19 |
+  | alignonly vs base_e216 | -0.37 [-0.76,+0.02] | +0.33 [-0.09,+0.74] | +2.20 | +7.76 | +24.01 | +3.64 |
+  | alignonly vs mres236 | +2.06 [+1.58,+2.56] | +1.94 | +1.75 | +1.63 | +1.02 [+0.53,+1.52] | +3.61 |
+  Seed means: alignonly 84.75 / 84.61 / 84.26 / 83.49 / 81.47 / 82.61; nosd 83.74 / 83.56 / 83.10 / 82.26 / 79.89 / 81.11.
+- A4 decision: NOT adopted (128x64 lower bound -0.52 < -0.50). No rp_align / ms_align runs without the user's OK.

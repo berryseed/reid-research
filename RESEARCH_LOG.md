@@ -983,3 +983,27 @@ chases gets worse.
 **Caveats.** Two of the three groups have only two seeds; nothing has been bootstrap-tested; all of it is on the
 Market-1501 test split, which is development data in this iteration. The alignment-only variant becomes a candidate
 improvement only after a pre-registered confirmation on RandPerson (and MSMT17 when available).
+
+# Part 17. The alignment-only decision (2026-12-05)
+
+**What the three seeds show.** Taking the identity labels away from the cheap pass makes the full-cost model better
+by 0.8 mAP, with an interval well clear of zero, and the benefit shrinks smoothly as the query gets cheaper: +0.70,
++0.66, +0.47, and finally -0.03 at 128x64. The labels on the cheap pass therefore buy accuracy only at the very
+cheapest resolution, where the alignment loss alone cannot quite pull the cheap embedding to the full one, and they pay
+for it at every other budget. The gradient logs fit this picture: the cheap pass's identity gradient is larger than
+the full pass's throughout training (1.2-2.1x), so with labels the cheap pass steers most of every update, even though
+the two never point in opposite directions.
+
+**Why the variant is still not adopted.** Amendment A4 fixed, before the deciding seed, a non-inferiority margin of
+0.5 mAP at 128x64 and merging. Non-inferiority means "the new variant is at most this much worse": the whole
+interval's lower end must stay above -0.5. At 128x64 it ended at -0.52. The miss is tiny, within the bootstrap's own
+Monte Carlo jitter, and the point estimate is essentially zero, but moving the margin or rerunning the bootstrap
+after seeing the number would turn a pre-registered test into a post-hoc one. The honest record is: a variant that is
+better at full cost and at every intermediate budget, tied at the cheapest budgets, and that narrowly failed its
+pre-registered gate. Whether to spend about 1.4 GPU-hours confirming it on RandPerson anyway, labelled as an
+exploratory deviation, is left to the user.
+
+**What it means for the full-budget deficit.** Iteration 1's limitation was that multi-budget training cost about half
+a point at full cost relative to the plain baseline. Without the cheap-pass labels that deficit disappears (+0.29,
+tie) and the gap to the longer, equal-GPU-hour baseline shrinks from 1.16 to 0.37 (unresolved). The cause of the
+deficit is now located: not the second pass as such, not the alignment, but supervising the cheap pass with labels.

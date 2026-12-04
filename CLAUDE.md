@@ -87,11 +87,27 @@ modify files or run experiments. Explanations go **in the conversation**, not on
 - To pause the project safely: STOP-file the running run (or let it finish), wait for the process to exit,
   commit/push metrics, confirm no python.exe from `.venv` is running.
 
-## ITERATION 3 STATE (updated 2026-12-02 00:20, PAUSED for PC shutdown) — READ FIRST
-Plan and pre-registration: `ITER3_PLAN.md` (Sections 0-5, amendments A1-A3; append dated amendments, never edit).
+## ITERATION 3 STATE (resumed 2026-12-05 04:15; queue chain RUNNING) — READ FIRST
+Plan and pre-registration: `ITER3_PLAN.md` (Sections 0-5, amendments A1-A4; append dated amendments, never edit).
 Log: `PROGRESS_LOG.md` sessions 9-10; reasoning: `RESEARCH_LOG.md` Parts 15-16. Iteration 2 state (below) is historical.
 
-### Pause state (verified 2026-12-02 00:20: no python.exe running, no queue/waiter shell, GPU idle)
+### 2026-12-05: resumed and A4 decided
+- Chain resumed 04:15 (ablate -> randperson -> bm, one background shell); i3_alignonly_s2 resumed at epoch 12 and
+  finished (0.37 h incl. both sessions). If the PC was shut down mid-chain, use the resume command below.
+- **A4 decision (pre-registered rule, Market development): sp_align NOT adopted.** alignonly - sp_mixed (3 seeds,
+  `runs3/stats_alignonly_vs_sp.md`): full +0.80 [+0.39, +1.19] (passes); 128x64 -0.03 [-0.52, +0.44] (fails the
+  -0.5 non-inferiority margin by 0.02); m11 +0.23 [-0.27, +0.71] (passes). Per A4 no rp_align / ms_align runs are
+  made unless the user explicitly approves an exploratory deviation (offered, not yet answered).
+- P1 supported (`runs3/stats_nosd_vs_sp.md`: 128x64 -1.60 [-2.04, -1.17]; full -0.21 tie). P2 clause 1 supported,
+  clause 2 not. P4 not supported (cosines positive all run; cheap-pass gradient norm 1.2-2.1x full).
+- Exploratory (development): alignonly ties the plain baseline at full (+0.29) and the 216-epoch baseline (-0.37),
+  and beats mres236 at every budget (+1.02 at 128x64 to +3.61 at m11; full +2.06).
+- New verified tools: `iter3_rp_analysis.py` (G2/G3), `iter3_calib.py --fixed-split` (G4),
+  `iter3_embed_stream.py` (streamed gallery; needed for calconf and MSMT17), `run_iter7_rp_calconf.sh` (run after
+  the chain, before G4). Run `iter3_decomp.py` on the new checkpoints after the chain (GPU timing).
+- Set `PYTHONUTF8=1` before analysis scripts (cp1252 console cannot print the minus sign; files are written first).
+
+### Pause state of 2026-12-02 (historical; superseded by the resume above)
 - **Completed (last.pth + runs3/test/<run>.npz, Market test embedded once):** i3_sp_s0; i3_nosd_s0, s1, s2;
   i3_alignonly_s0, s1; i3_nosg_s0, s1. (8 of the 10 ablation runs; each 0.42-0.47 GPU-h.)
 - **Interrupted (resumable):** `runs3/i3_alignonly_s2` paused cleanly after **epoch 11/120** by the STOP file

@@ -11,6 +11,9 @@ _Last updated: 2026-11-22 (supervisor-review audit)._
   hierarchical bootstrap (`iter3_stats.py`); symmetric/asymmetric decomposition of 21 checkpoints
   (`iter3_decomp.py`); RandPerson obtained (Apache-2.0) and split; calibrated fixed vs adaptive policies
   (`iter3_calib.py`); literature: MutualNet, FixRes, BCT, iQPP read (CSD, PCGrad blocked).
+- **Resumed 2026-12-05 04:15**; ablations 9/10 done; A4 decided: `sp_align` NOT adopted (fails the 128x64
+  non-inferiority margin by 0.02 mAP: -0.03 [-0.52, +0.44]) although +0.80 [+0.39, +1.19] at full. P1 supported;
+  P2 clause 1 supported, clause 2 not; P4 not supported. Exploratory deviation (rp_align) offered to the user.
 - **PAUSED 2026-12-02 00:20 for PC shutdown** (exact state and resume command: CLAUDE.md "ITERATION 3 STATE").
   - Completed: ablation runs i3_sp_s0, i3_nosd_s0-2, i3_alignonly_s0-1, i3_nosg_s0-1 (trained + test-embedded).
   - Interrupted: i3_alignonly_s2 at epoch 11/120 (`runs3/i3_alignonly_s2/ckpt.pth`, resumable).
