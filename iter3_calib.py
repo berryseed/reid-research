@@ -12,6 +12,10 @@ Calibration and evaluation queries are split by IDENTITY (all queries of a perso
 50/50 splits per file; within a split, no unlabeled evaluation query influences the policy.
 
   python iter3_calib.py runs2/iter1_test/*.npz runs2/final_test/final_mres236_s*.npz --out runs3/calib_market.md
+
+--fixed-split SPLIT.json (amendment A1, RandPerson calconf root): instead of random splits, calibrate on the queries
+whose identity is in SPLIT["ids"][--cal-key] (file-name pid = id + --id-offset) and evaluate on all other queries.
+One split per file; the violation column is then 0 or 100 per seed (guarantee held on the evaluation side or not).
 """
 import argparse
 import math
@@ -26,11 +30,19 @@ p.add_argument("stats", nargs="+")
 p.add_argument("--deltas", default="0.02,0.05,0.10")
 p.add_argument("--eps", type=float, default=0.05)
 p.add_argument("--splits", type=int, default=100)
+p.add_argument("--fixed-split", default="")
+p.add_argument("--cal-key", default="calib")
+p.add_argument("--id-offset", type=int, default=1)
 p.add_argument("--out", required=True)
 a = p.parse_args()
 if os.path.exists(a.out):
     raise SystemExit(f"refusing to overwrite {a.out}")
 rng = np.random.default_rng(0)
+FIXED = None
+if a.fixed_split:
+    import json
+    FIXED = np.array([int(i) + a.id_offset for i in json.load(open(a.fixed_split))["ids"][a.cal_key]])
+    a.splits = 1
 
 
 def hb(rhat, n, delta):
@@ -65,7 +77,7 @@ for path in a.stats:
     for delta in [float(x) for x in a.deltas.split(",")]:
         fx, ad = [], []
         for _ in range(a.splits):
-            cal_ids = rng.permutation(ids)[: len(ids) // 2]
+            cal_ids = FIXED if FIXED is not None else rng.permutation(ids)[: len(ids) // 2]
             cal = np.isin(qp, cal_ids)
             ev = ~cal
             # fixed budget: fixed-sequence testing over budgets by decreasing cost
@@ -101,6 +113,7 @@ for path in a.stats:
             R[(grp, delta)][nm + " modal budget"].append(max(set(r[3] for r in rs), key=[r[3] for r in rs].count))
 
 L = ["# Calibrated fixed-budget vs calibrated adaptive policies (label-free top-1 consistency, LTT + HB)", "",
+     (f"FIXED split {a.fixed_split} (calibrate on ids[{a.cal_key}], evaluate on the rest); " if FIXED is not None else "") +
      f"eps = {a.eps}; {a.splits} identity-disjoint 50/50 calibration/evaluation splits per file; mean over splits, "
      "then mean ± std over seeds. Violations % = share of splits whose evaluation-side inconsistency exceeded delta.", "",
      "| model | delta | fixed GFLOPs | fixed mAP | fixed budget (modal) | fixed viol. % | adaptive GFLOPs | adaptive mAP | adaptive cheap budget (modal) | adaptive viol. % |",
