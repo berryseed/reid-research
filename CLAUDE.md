@@ -94,6 +94,7 @@ Log: `PROGRESS_LOG.md` sessions 9-10; reasoning: `RESEARCH_LOG.md` Parts 15-16. 
 ### 2026-12-05: resumed and A4 decided
 - Chain resumed 04:15 (ablate -> randperson -> bm, one background shell); i3_alignonly_s2 resumed at epoch 12 and
   finished (0.37 h incl. both sessions). If the PC was shut down mid-chain, use the resume command below.
+- **A5 (2026-12-05): the user approved rp_align on RandPerson as an exploratory deviation; MSMT17 not covered.**
 - **A4 decision (pre-registered rule, Market development): sp_align NOT adopted.** alignonly - sp_mixed (3 seeds,
   `runs3/stats_alignonly_vs_sp.md`): full +0.80 [+0.39, +1.19] (passes); 128x64 -0.03 [-0.52, +0.44] (fails the
   -0.5 non-inferiority margin by 0.02); m11 +0.23 [-0.27, +0.71] (passes). Per A4 no rp_align / ms_align runs are
@@ -126,8 +127,11 @@ Log: `PROGRESS_LOG.md` sessions 9-10; reasoning: `RESEARCH_LOG.md` Parts 15-16. 
 ```
 cd /c/Users/user/reid-research && bash run_iter6_ablate.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_ablate.txt 2>&1 \
  && bash run_iter6_randperson.sh >> runs3/queue_randperson.txt 2>&1 \
- && bash run_iter6_bm.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_bm.txt 2>&1
+ && bash run_iter6_bm.sh /c/Users/user/data/Market-1501-v15.09.15 >> runs3/queue_bm.txt 2>&1  && bash run_iter7_rp_align.sh >> runs3/queue_rp_align.txt 2>&1  && bash run_iter7_rp_calconf.sh >> runs3/queue_rp_calconf.txt 2>&1
 ```
+Stage 2 (added 2026-12-05): `run_iter7_rp_align.sh` = amendment A5, user-approved EXPLORATORY deviation (rp_align x 3,
+~1.4 GPU-h estimate); `run_iter7_rp_calconf.sh` = calconf embeddings for G4 (streamed gallery). In the running session
+a watcher starts stage 2 only after the chain prints "BM DONE".
 Order and estimates (ESTIMATES from measured epoch times, not verified): i3_alignonly_s2 epochs 12-120 (~0.38 h)
 + embed, i3_nosg_s2 (~0.42 h) + embed; RandPerson 9 runs + DEV/CONFIRM embeddings + G5 (~3.5-4 h);
 bm236 x 3 (~1.2 h). Total about 6 GPU-hours. `&&` stops the chain if a queue pauses (exit 3).
