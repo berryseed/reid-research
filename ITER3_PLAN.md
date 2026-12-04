@@ -180,3 +180,41 @@ Market-1501). No hyperparameter is tuned on MSMT17.
   calibration/evaluation split by query identity (`iter3_calib.py` and the iteration-2 adaptive procedure).
 - **Exploratory:** Market-1501-trained models evaluated on MSMT17 without retraining; ablation results from
   Section 2 are not rerun on MSMT17 unless a later dated amendment says so.
+
+## Amendment A4 (2026-12-05, before i3_alignonly_s2 and i3_nosg_s2 have finished): alignment-only cheap branch
+
+**What motivated it (development evidence, Market-1501 test, provisional).** With 2 seeds, removing the identity
+losses from the cheap pass (`i3_alignonly`, `--sd-cheap-sup 0`) gave 84.83 mAP at full cost versus 83.95 for
+`sp_mixed` (3 seeds), with no loss at 128x64 (81.57 vs 81.50) or under merging r=11 (82.71 vs 82.37). Removing the
+alignment loss cost 1.6 at 128x64; removing stop-gradient cost 1.2-1.7 at every budget. Gradient logs (all runs,
+every 50 steps): the cosine between full-pass and cheap-pass identity gradients is positive throughout (+0.24 to
++0.89; P4 as worded is not supported: no fall, no conflict), but the cheap-pass gradient norm is 1.2-2.1x the
+full-pass norm from the first epochs on. Interpretation (correlational only): the labelled cheap pass supplies most
+of every identity update and steers the shared weights partly away from the full objective without conflicting with
+it. MutualNet (Yang et al., ECCV 2020) already trains sub-configurations by distillation only, with labels only for
+the full configuration; `sp_align` is that design applied to `sp_mixed`'s resolution/merging budgets with a cosine
+embedding alignment. It is not claimed as a new mechanism.
+
+**Decision rule on Market-1501 (development), fixed now.** After `i3_alignonly_s2` finishes, compare
+`i3_alignonly_s{0,1,2}` (B) with `sp_mixed_s{0,1,2}` (A, `runs2/iter1_test/`) using `iter3_stats.py`
+(hierarchical bootstrap, 10,000 replicates, asymmetric mAP). Adopt `sp_align` as the iteration-3 method candidate
+only if BOTH hold:
+1. full cost (256x128): the 95 % interval of B - A lies entirely above 0;
+2. 128x64 and merging r=11: the lower bound of B - A is above -0.5 mAP (non-inferiority margin 0.5 mAP, the
+   smallest difference resolvable on Market-1501 with 3 seeds).
+If either fails, `sp_align` is not adopted; the ablation is reported as a mechanism result only, and no
+confirmation runs are made for it.
+
+**Confirmation runs if adopted (3 seeds each, recipe identical to `rp_sp` / `ms_sp` except `--sd-cheap-sup 0`;
+120 epochs; trained on TRAIN only; evaluated once):** `rp_align` on RandPerson (CONFIRM), and `ms_align` added to
+amendment A3 on MSMT17 (test split). Training GPU-hours are measured and reported.
+
+**Hypotheses (judged on RandPerson CONFIRM and, when available, MSMT17 test; hierarchical bootstrap):**
+- **A4-H1.** `align` > `sp` at full cost (interval excludes 0).
+- **A4-H2.** `align` is non-inferior to `sp` at 128x64 and under merging r=11 (lower bound > -0.5 mAP).
+- **A4-H3.** `align` is non-inferior to the single-pass baseline at full cost (lower bound > -0.5 mAP), i.e. the
+  full-budget deficit is removed.
+- **A4-H4.** `align` > equal-time multi-resolution (`mres236`) at 128x64 and under merging (as G1 for `sp`).
+- Exploratory: AP-loss concentration and CALM calibration cost for `align`, reported next to G3/G4 without a
+  prediction.
+A hypothesis supported on RandPerson but not on MSMT17 is reported as not confirmed on real data.
