@@ -218,3 +218,20 @@ amendment A3 on MSMT17 (test split). Training GPU-hours are measured and reporte
 - Exploratory: AP-loss concentration and CALM calibration cost for `align`, reported next to G3/G4 without a
   prediction.
 A hypothesis supported on RandPerson but not on MSMT17 is reported as not confirmed on real data.
+
+## Amendment A5 (2026-12-05, before any rp_align run exists): exploratory deviation from A4, approved by the user
+
+**Outcome of A4's gate.** With 3 seeds (`runs3/stats_alignonly_vs_sp.md`), alignonly - sp_mixed was +0.80
+[+0.39, +1.19] at full cost (criterion 1 met), +0.23 [-0.27, +0.71] under merging r=11 (met), but -0.03
+[-0.52, +0.44] at 128x64: the lower bound missed the -0.5 non-inferiority margin by 0.02 mAP. Under A4, `sp_align`
+was therefore not adopted and no confirmation runs were to be made.
+
+**Deviation.** The user explicitly approved running `rp_align` on RandPerson anyway (2026-12-05). This is a
+deviation from A4's decision rule and is labelled as such wherever its results appear.
+- Runs: `rp_align_s{0,1,2}`, recipe identical to `rp_sp` except `--sd-cheap-sup 0` (120 epochs, TRAIN only, no test
+  evaluation during training); DEV and CONFIRM embedded once; calconf embedded for the exploratory calibration.
+- Analysis: A4-H1..H4 are evaluated on CONFIRM exactly as written in A4 (same statistics, margins and comparison
+  groups), but every result is reported as **exploratory**, not confirmatory: the gate that should have licensed a
+  confirmation was not passed. A supported hypothesis here is evidence for a future pre-registered test, not a
+  confirmed claim.
+- Not covered: MSMT17. `ms_align` is not added to amendment A3 by this deviation.
