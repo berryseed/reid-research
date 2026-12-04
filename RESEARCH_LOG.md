@@ -1007,3 +1007,9 @@ exploratory deviation, is left to the user.
 a point at full cost relative to the plain baseline. Without the cheap-pass labels that deficit disappears (+0.29,
 tie) and the gap to the longer, equal-GPU-hour baseline shrinks from 1.16 to 0.37 (unresolved). The cause of the
 deficit is now located: not the second pass as such, not the alignment, but supervising the cheap pass with labels.
+
+**Stop-gradient, three seeds.** Letting the alignment gradient reach the full embedding costs 1.6 mAP at full cost and
+1.2-1.6 at every cheaper budget. The full embedding is the target the cheap one is aligned to; if the target is also
+allowed to move toward the cheap embedding, it gets worse, and so does everything aligned to it. Together the three
+ablations give a consistent recipe: align cheap to full (P1), never the reverse (P3), and do not supervise the cheap
+pass with labels unless the very cheapest budget matters most (P2).

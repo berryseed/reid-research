@@ -24,3 +24,10 @@ done. train time 0.42 h, checkpoint: runs3/i3_nosd_s2\last.pth
 saved runs3/test/i3_nosd_s2.npz
 === train i3_alignonly_s2 Wed Dec  2 00:15:49 BST 2026
 PAUSED i3_alignonly_s2
+=== train i3_alignonly_s2 Sat Dec  5 04:15:16 BST 2026
+done. train time 0.37 h, checkpoint: runs3/i3_alignonly_s2\last.pth
+saved runs3/test/i3_alignonly_s2.npz
+=== train i3_nosg_s2 Sat Dec  5 04:35:52 BST 2026
+done. train time 0.36 h, checkpoint: runs3/i3_nosg_s2\last.pth
+saved runs3/test/i3_nosg_s2.npz
+=== ablations done Sat Dec  5 04:58:17 BST 2026

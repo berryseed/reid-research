@@ -855,3 +855,6 @@ Decision: not promising (dominated by fixed budgets); `sp_mixed` stays the itera
   | alignonly vs mres236 | +2.06 [+1.58,+2.56] | +1.94 | +1.75 | +1.63 | +1.02 [+0.53,+1.52] | +3.61 |
   Seed means: alignonly 84.75 / 84.61 / 84.26 / 83.49 / 81.47 / 82.61; nosd 83.74 / 83.56 / 83.10 / 82.26 / 79.89 / 81.11.
 - A4 decision: NOT adopted (128x64 lower bound -0.52 < -0.50). No rp_align / ms_align runs without the user's OK.
+- 04:58 ablations done (i3_nosg_s2 0.36 h). P3: nosg vs sp_mixed full -1.61 [-2.02,-1.22], 224x112 -1.52, 192x96 -1.54,
+  160x80 -1.40, 128x64 -1.22 [-1.64,-0.79], m11 -1.62 (all exclude 0); seed means 82.34 / 82.38 / 82.07 / 81.62 /
+  80.28 / 80.76. RandPerson queue started (rp_sp_s0 04:58).

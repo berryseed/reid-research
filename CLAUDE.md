@@ -98,6 +98,8 @@ Log: `PROGRESS_LOG.md` sessions 9-10; reasoning: `RESEARCH_LOG.md` Parts 15-16. 
   `runs3/stats_alignonly_vs_sp.md`): full +0.80 [+0.39, +1.19] (passes); 128x64 -0.03 [-0.52, +0.44] (fails the
   -0.5 non-inferiority margin by 0.02); m11 +0.23 [-0.27, +0.71] (passes). Per A4 no rp_align / ms_align runs are
   made unless the user explicitly approves an exploratory deviation (offered, not yet answered).
+- **All 10 ablation runs finished 04:58.** P3 supported (`runs3/stats_nosg_vs_sp.md`): no stop-gradient full -1.61
+  [-2.02, -1.22] and every cheaper budget -1.2..-1.6 (all intervals exclude 0). RandPerson queue started 04:58.
 - P1 supported (`runs3/stats_nosd_vs_sp.md`: 128x64 -1.60 [-2.04, -1.17]; full -0.21 tie). P2 clause 1 supported,
   clause 2 not. P4 not supported (cosines positive all run; cheap-pass gradient norm 1.2-2.1x full).
 - Exploratory (development): alignonly ties the plain baseline at full (+0.29) and the 216-epoch baseline (-0.37),
